@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  password_hash String
+  phone         String?
+  roleId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  role          Role      @relation(fields: [roleId], references: [id])
+  addresses     Address[]
+  orders        Order[]
+  reviews       Review[]
+  cart          Cart?
+}
+
+model Role {
+  id    String @id @default(uuid())
+  name  String @unique // "ADMIN" or "USER"
+  users User[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  image       String?
+  brandId     String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  brand          Brand                  @relation(fields: [brandId], references: [id])
+  category       Category               @relation(fields: [categoryId], references: [id])
+  specifications ProductSpecification[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  inventories    Inventory[]
+  reviews        Review[]
+}
+
+model Category {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  products Product[]
+}
+
+model Brand {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  products Product[]
+}
+
+model ProductSpecification {
+  id        String  @id @default(uuid())
+  productId String
+  name      String
+  value     String
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Cart {
+  id     String     @id @default(uuid())
+  userId String     @unique
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(uuid())
+  cartId    String
+  productId String
+  quantity  Int
+
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id               String   @id @default(uuid())
+  userId           String
+  status           String   @default("NEW") // NEW, PROCESSING, DELIVERING, COMPLETED, CANCELLED
+  totalAmount      Float
+  shippingAddressId String?
+  pickupPointId    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User         @relation(fields: [userId], references: [id])
+  shippingAddress  Address?     @relation(fields: [shippingAddressId], references: [id])
+  pickupPoint      PickupPoint? @relation(fields: [pickupPointId], references: [id])
+  items            OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model PickupPoint {
+  id           String      @id @default(uuid())
+  name         String
+  address      String
+  workingHours String
+  orders       Order[]
+  inventories  Inventory[]
+}
+
+model Inventory {
+  id            String      @id @default(uuid())
+  productId     String
+  pickupPointId String
+  quantity      Int         @default(0)
+
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  pickupPoint   PickupPoint @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+  
+  @@unique([productId, pickupPointId])
+}
+
+model Address {
+  id           String  @id @default(uuid())
+  userId       String
+  addressLine  String
+  city         String
+  zipCode      String
+
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders       Order[]
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  productId String
+  userId    String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
