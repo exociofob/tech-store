@@ -15,13 +15,13 @@ interface Product {
 export default function ProductCard({ product }: { product: Product }) {
   return (
     <div className="group flex flex-col bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden hover:border-purple-500/50 transition-all duration-500 hover:shadow-[0_0_30px_-5px_rgba(168,85,247,0.3)]">
-      <Link href={`/product/${product.id}`} className="relative h-64 w-full bg-zinc-800 flex items-center justify-center overflow-hidden">
+      <Link href={`/product/${product.id}`} className="relative h-64 w-full bg-zinc-200 group-hover:bg-zinc-300 transition-colors duration-500 flex items-center justify-center overflow-hidden">
         {product.image ? (
           <Image 
             src={product.image} 
             alt={product.name} 
             fill 
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
+            className="object-contain p-4 group-hover:scale-105 transition-transform duration-500 mix-blend-multiply"
           />
         ) : (
           <>
@@ -33,12 +33,10 @@ export default function ProductCard({ product }: { product: Product }) {
             </div>
           </>
         )}
-        <div className="absolute top-4 left-4 z-10 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-medium text-white/80">
-          {product.brand.name}
-        </div>
       </Link>
       
       <div className="p-6 flex flex-col flex-grow">
+        <div className="text-sm font-medium text-zinc-500 mb-1">{product.brand.name}</div>
         <div className="flex justify-between items-start mb-2">
           <Link href={`/product/${product.id}`}>
             <h3 className="text-lg font-bold text-white group-hover:text-purple-400 transition-colors line-clamp-1">
