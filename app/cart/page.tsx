@@ -70,13 +70,13 @@ export default function CartPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             {items.map((item: any) => (
-              <div key={item.id} className="flex items-center gap-6 p-6 bg-zinc-900 border border-white/10 rounded-2xl relative group/item">
-                <div className="w-24 h-24 bg-zinc-800 rounded-xl flex items-center justify-center flex-shrink-0">
+              <div key={item.id} className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-zinc-900 border border-white/10 rounded-2xl relative group/item">
+                <div className="w-24 h-24 bg-zinc-800 rounded-xl flex items-center justify-center flex-shrink-0 self-center sm:self-auto">
                   <svg className="w-8 h-8 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 </div>
-                <div className="flex-grow">
+                <div className="flex-grow text-center sm:text-left">
                   <Link href={`/product/${item.product.id}`}>
                     <h3 className="text-lg font-bold text-white hover:text-purple-400 transition-colors">
                       {item.product.name}
@@ -84,7 +84,7 @@ export default function CartPage() {
                   </Link>
                   <p className="text-zinc-500 text-sm">Количество: {item.quantity}</p>
                 </div>
-                <div className="text-right flex flex-col items-end gap-4">
+                <div className="sm:text-right flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start w-full sm:w-auto gap-4 mt-2 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-t-0 border-white/10">
                   <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-400">
                     ${(item.product.price * item.quantity).toLocaleString()}
                   </div>
