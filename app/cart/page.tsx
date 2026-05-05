@@ -73,7 +73,7 @@ export default function CartPage() {
           <div className="lg:col-span-2 space-y-4">
             {items.map((item: any) => (
               <div key={item.id} className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-zinc-900 border border-white/10 rounded-2xl relative group/item">
-                <div className="w-24 h-24 bg-zinc-800 rounded-xl flex items-center justify-center flex-shrink-0 self-center sm:self-auto relative overflow-hidden">
+                <div className="w-24 h-24 bg-zinc-200 rounded-xl flex items-center justify-center flex-shrink-0 self-center sm:self-auto relative overflow-hidden">
                   {item.product.image ? (
                     <Image 
                       src={item.product.image} 
