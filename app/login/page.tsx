@@ -24,7 +24,7 @@ export default function LoginPage() {
     });
 
     if (res?.error) {
-      setError("Неверный email или пароль");
+      setError("Невірний email або пароль");
       setLoading(false);
     } else {
       router.push("/");
@@ -37,7 +37,7 @@ export default function LoginPage() {
       <div className="max-w-md w-full space-y-8 bg-zinc-900 border border-white/10 p-8 rounded-3xl shadow-2xl">
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
-            Войти в аккаунт
+            Увійти в акаунт
           </h2>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -50,7 +50,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 focus:z-10 sm:text-sm transition-colors"
-                placeholder="Email адрес"
+                placeholder="Email адреса"
               />
             </div>
             <div>
@@ -71,14 +71,14 @@ export default function LoginPage() {
               disabled={loading}
               className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 focus:outline-none shadow-lg shadow-purple-500/25 active:scale-[0.98] transition-all"
             >
-              {loading ? "Вход..." : "Войти"}
+              {loading ? "Вхід..." : "Увійти"}
             </button>
           </div>
           
           <div className="text-center text-sm text-zinc-400">
-            Нет аккаунта?{" "}
+            Немає акаунта?{" "}
             <Link href="/register" className="font-medium text-purple-400 hover:text-purple-300">
-              Зарегистрируйтесь
+              Зареєструйтесь
             </Link>
           </div>
         </form>

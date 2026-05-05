@@ -137,6 +137,7 @@ async function main() {
       name: "iPhone 15 Pro",
       description: "The latest iPhone 15 Pro with A17 Pro chip and Titanium body.",
       price: 999.0,
+      image: "/images/iphone15.jpg",
       brandId: brandApple.id,
       categoryId: catPhones.id,
       specs: [
@@ -149,6 +150,7 @@ async function main() {
       name: "Galaxy S24 Ultra",
       description: "AI-powered Samsung Galaxy S24 Ultra with an advanced S-Pen.",
       price: 1199.0,
+      image: "/images/galaxy24ultra.jpg",
       brandId: brandSamsung.id,
       categoryId: catPhones.id,
       specs: [
@@ -161,6 +163,7 @@ async function main() {
       name: "Google Pixel 8 Pro",
       description: "The best of Google AI with an amazing camera.",
       price: 899.0,
+      image: "/images/pixel8pro.jpg",
       brandId: brandGoogle.id,
       categoryId: catPhones.id,
       specs: [
@@ -173,6 +176,7 @@ async function main() {
       name: "Xiaomi 14 Pro",
       description: "Incredible Leica optics and snapdragon 8 Gen 3 performance.",
       price: 850.0,
+      image: "/images/xiomo14pro.jpg",
       brandId: brandXiaomi.id,
       categoryId: catPhones.id,
       specs: [
@@ -185,6 +189,7 @@ async function main() {
       name: "OnePlus 12",
       description: "Smooth beyond belief. Hasselblad camera for mobile.",
       price: 799.0,
+      image: "/images/oneplus12.png",
       brandId: brandOnePlus.id,
       categoryId: catPhones.id,
       specs: [
@@ -197,6 +202,7 @@ async function main() {
       name: "Sony Xperia 1 V",
       description: "Pro camera, pro display, pro audio.",
       price: 1399.0,
+      image: "/images/Sony_Xperia_1V.jpg",
       brandId: brandSony.id,
       categoryId: catPhones.id,
       specs: [
@@ -209,6 +215,7 @@ async function main() {
       name: "ROG Phone 8 Pro",
       description: "The ultimate gaming phone, now more daily-driver friendly.",
       price: 1199.0,
+      image: "/images/rog8pro.jpg",
       brandId: brandAsus.id,
       categoryId: catPhones.id,
       specs: [
@@ -221,6 +228,7 @@ async function main() {
       name: "iPhone 13",
       description: "A super bright display in a durable design.",
       price: 599.0,
+      image: "/images/iphone13.jpg",
       brandId: brandApple.id,
       categoryId: catPhones.id,
       specs: [
@@ -232,6 +240,7 @@ async function main() {
       name: "MacBook Pro 14",
       description: "Supercharged by M3 Pro.",
       price: 1999.0,
+      image: "/images/macbook14pro.png",
       brandId: brandApple.id,
       categoryId: catLaptops.id,
       specs: [
@@ -243,11 +252,105 @@ async function main() {
       name: "Sony WH-1000XM5",
       description: "Industry-leading noise cancellation.",
       price: 349.0,
+      image: "/images/Sony_wh.jpg",
       brandId: brandSony.id,
       categoryId: catAudio.id,
       specs: [
         { name: "Battery Life", value: "Up to 30 hours" },
         { name: "Type", value: "Over-ear" },
+      ]
+    },
+    {
+      name: "AirPods Pro (2nd gen)",
+      description: "Rich audio quality, intelligent noise cancellation.",
+      price: 249.0,
+      brandId: brandApple.id,
+      categoryId: catAudio.id,
+      specs: [
+        { name: "Battery Life", value: "Up to 6 hours listening time" },
+        { name: "Type", value: "In-ear" },
+      ]
+    },
+    {
+      name: "Galaxy Buds2 Pro",
+      description: "24-bit Hi-Fi audio, intelligent ANC.",
+      price: 229.0,
+      brandId: brandSamsung.id,
+      categoryId: catAudio.id,
+      specs: [
+        { name: "Battery Life", value: "Up to 5 hours with ANC" },
+        { name: "Type", value: "In-ear" },
+      ]
+    },
+    {
+      name: "Pixel Buds Pro",
+      description: "Premium sound, Active Noise Cancellation.",
+      price: 199.0,
+      brandId: brandGoogle.id,
+      categoryId: catAudio.id,
+      specs: [
+        { name: "Battery Life", value: "Up to 11 hours" },
+        { name: "Type", value: "In-ear" },
+      ]
+    },
+    {
+      name: "MacBook Air M3",
+      description: "Lean. Mean. M3 machine.",
+      price: 1099.0,
+      brandId: brandApple.id,
+      categoryId: catLaptops.id,
+      specs: [
+        { name: "RAM", value: "8 GB" },
+        { name: "Storage", value: "256 GB SSD" },
+        { name: "Screen Size", value: "13.6 inches" },
+      ]
+    },
+    {
+      name: "Galaxy Book4 Pro",
+      description: "Galaxy AI is here. A new era of Samsung PCs.",
+      price: 1449.0,
+      brandId: brandSamsung.id,
+      categoryId: catLaptops.id,
+      specs: [
+        { name: "RAM", value: "16 GB" },
+        { name: "Storage", value: "512 GB SSD" },
+        { name: "Screen Size", value: "14 inches" },
+      ]
+    },
+    {
+      name: "ROG Zephyrus G14",
+      description: "The world's most powerful 14-inch gaming laptop.",
+      price: 1599.0,
+      brandId: brandAsus.id,
+      categoryId: catLaptops.id,
+      specs: [
+        { name: "RAM", value: "16 GB" },
+        { name: "Storage", value: "1 TB SSD" },
+        { name: "GPU", value: "RTX 4060" },
+      ]
+    },
+    {
+      name: "Xiaomi 14",
+      description: "Compact design with flagship performance.",
+      price: 699.0,
+      brandId: brandXiaomi.id,
+      categoryId: catPhones.id,
+      specs: [
+        { name: "Screen Size", value: "6.36 inches" },
+        { name: "Storage", value: "256 GB" },
+        { name: "Battery", value: "4610 mAh" },
+      ]
+    },
+    {
+      name: "OnePlus 12R",
+      description: "Smooth performance for everyone.",
+      price: 499.0,
+      brandId: brandOnePlus.id,
+      categoryId: catPhones.id,
+      specs: [
+        { name: "Screen Size", value: "6.78 inches" },
+        { name: "Storage", value: "128 GB" },
+        { name: "Battery", value: "5500 mAh" },
       ]
     }
   ];

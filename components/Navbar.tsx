@@ -47,7 +47,7 @@ export default function Navbar() {
               Каталог
             </Link>
             <Link href="/cart" className="text-gray-300 hover:text-white transition-colors flex items-center">
-              Корзина
+              Кошик
               {cartCount > 0 && (
                 <span className="ml-1">({cartCount})</span>
               )}
@@ -64,20 +64,20 @@ export default function Navbar() {
                 {/* @ts-ignore */}
                 {session.user?.role === "ADMIN" && (
                   <Link href="/admin" className="text-sm font-semibold text-purple-400 hover:text-purple-300 transition-colors">
-                    Админ-панель
+                    Адмін-панель
                   </Link>
                 )}
                 <button
                   onClick={() => signOut()}
                   className="text-sm px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all active:scale-95"
                 >
-                  Выйти
+                  Вийти
                 </button>
               </>
             ) : (
               <>
                 <Link href="/login" className="text-sm text-gray-300 hover:text-white transition-colors">
-                  Войти
+                  Увійти
                 </Link>
                 <Link
                   href="/register"
@@ -115,7 +115,7 @@ export default function Navbar() {
               Каталог
             </Link>
             <Link href="/cart" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center text-base font-medium text-gray-300 hover:text-white">
-              Корзина
+              Кошик
               {cartCount > 0 && (
                 <span className="ml-1">({cartCount})</span>
               )}
@@ -124,32 +124,32 @@ export default function Navbar() {
               {session ? (
                 <div className="space-y-4">
                   <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="block text-base font-medium text-gray-300 hover:text-white">
-                    Профиль ({session.user?.name})
+                    Профіль ({session.user?.name})
                   </Link>
                   {/* @ts-ignore */}
                   {session.user?.role === "ADMIN" && (
                     <Link href="/admin" onClick={() => setIsMobileMenuOpen(false)} className="block text-base font-medium text-purple-400 hover:text-purple-300">
-                      Админ-панель
+                      Адмін-панель
                     </Link>
                   )}
                   <button
                     onClick={() => { signOut(); setIsMobileMenuOpen(false); }}
                     className="block w-full text-left text-base font-medium text-gray-300 hover:text-white"
                   >
-                    Выйти
+                    Вийти
                   </button>
                 </div>
               ) : (
                 <div className="space-y-4 flex flex-col">
                   <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="block text-base font-medium text-gray-300 hover:text-white">
-                    Войти
+                    Увійти
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block w-full text-center px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30"
                   >
-                    Регистрация
+                    Реєстрація
                   </Link>
                 </div>
               )}

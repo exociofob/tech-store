@@ -39,7 +39,7 @@ export default async function ProductPage({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Breadcrumbs */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400 mb-8">
-        <Link href="/" className="hover:text-white transition-colors">Главная</Link>
+        <Link href="/" className="hover:text-white transition-colors">Головна</Link>
         <span>/</span>
         <Link href={`/?category=${product.categoryId}`} className="hover:text-white transition-colors">{product.category.name}</Link>
         <span>/</span>
@@ -83,7 +83,7 @@ export default async function ProductPage({
                 </svg>
               ))}
             </div>
-            <span className="text-zinc-400 text-sm">{product.reviews.length} отзывов</span>
+            <span className="text-zinc-400 text-sm">{product.reviews.length} відгуків</span>
           </div>
 
           <p className="text-zinc-400 text-lg mb-8 leading-relaxed">
@@ -113,7 +113,7 @@ export default async function ProductPage({
 
           {/* Availability */}
           <div className="border-t border-white/10 pt-8">
-            <h2 className="text-2xl font-bold text-white mb-6">Наличие в пунктах выдачи</h2>
+            <h2 className="text-2xl font-bold text-white mb-6">Наявність в пунктах видачі</h2>
             <div className="space-y-3">
               {product.inventories.map((inv) => (
                 <div key={inv.id} className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-3 sm:gap-0 bg-zinc-900/50 p-4 rounded-xl border border-white/5">
@@ -122,7 +122,7 @@ export default async function ProductPage({
                     <p className="text-sm text-zinc-500">{inv.pickupPoint.address}</p>
                   </div>
                   <div className={`px-3 py-1 rounded-full text-sm font-medium self-start sm:self-auto ${inv.quantity > 0 ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                    {inv.quantity > 0 ? `В наличии: ${inv.quantity} шт.` : 'Нет в наличии'}
+                    {inv.quantity > 0 ? `В наявності: ${inv.quantity} шт.` : 'Немає в наявності'}
                   </div>
                 </div>
               ))}

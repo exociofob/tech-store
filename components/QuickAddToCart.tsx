@@ -28,13 +28,13 @@ export default function QuickAddToCart({ productId }: { productId: string }) {
       });
       if (res.ok) {
         window.dispatchEvent(new Event("cart-updated"));
-        alert("Товар добавлен в корзину!");
+        alert("Товар додано до кошика!");
       } else {
-        alert("Ошибка при добавлении в корзину.");
+        alert("Помилка при додаванні в кошик.");
       }
     } catch (err) {
       console.error(err);
-      alert("Внутренняя ошибка при добавлении в корзину.");
+      alert("Внутрішня помилка при додаванні в кошик.");
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export default function QuickAddToCart({ productId }: { productId: string }) {
     <button 
       onClick={handleAdd}
       disabled={loading}
-      title="Добавить в корзину"
+      title="Додати в кошик"
       className="flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-purple-600 text-white transition-all duration-300 active:scale-90 group/btn disabled:opacity-50"
     >
       {loading ? (

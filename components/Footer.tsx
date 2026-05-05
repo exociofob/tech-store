@@ -10,18 +10,18 @@ export default function Footer() {
               TechStore
             </h3>
             <p className="text-gray-400 text-sm">
-              Ваш надежный магазин премиальной техники.
+              Ваш надійний магазин преміальної техніки.
             </p>
           </div>
           <div>
-            <h4 className="text-white font-semibold mb-4">Навигация</h4>
+            <h4 className="text-white font-semibold mb-4">Навігація</h4>
             <ul className="space-y-2 text-sm text-gray-400">
               <li><Link href="/" className="hover:text-white transition-colors">Каталог</Link></li>
-              <li><Link href="/cart" className="hover:text-white transition-colors">Корзина</Link></li>
+              <li><Link href="/cart" className="hover:text-white transition-colors">Кошик</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="text-white font-semibold mb-4">Контакты</h4>
+            <h4 className="text-white font-semibold mb-4">Контакти</h4>
             <ul className="space-y-2 text-sm text-gray-400">
               <li>Email: support@techstore.com</li>
               <li>Телефон: 8 (800) 555-35-35</li>
@@ -29,7 +29,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-8 pt-8 border-t border-white/10 text-center text-sm text-gray-500">
-          © {new Date().getFullYear()} TechStore. Все права защищены.
+          © {new Date().getFullYear()} TechStore. Всі права захищені.
         </div>
       </div>
     </footer>

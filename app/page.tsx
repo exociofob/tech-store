@@ -34,10 +34,10 @@ export default async function Home({
       <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-zinc-900 to-black border border-white/10 p-8 md:p-16 mb-16 flex flex-col items-center text-center">
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
         <h1 className="relative z-10 text-4xl md:text-6xl font-black mb-6 text-transparent bg-clip-text bg-gradient-to-r from-white via-blue-200 to-purple-400">
-          Новое Измерение Технологий
+          Новий Вимір Технологій
         </h1>
         <p className="relative z-10 text-lg md:text-xl text-zinc-400 max-w-2xl mb-8">
-          Откройте для себя премиальные гаджеты и инновационные устройства, которые изменят вашу жизнь.
+          Відкрийте для себе преміальні гаджети та інноваційні пристрої, які змінять ваше життя.
         </p>
       </div>
 
@@ -45,14 +45,14 @@ export default async function Home({
         {/* Filters Sidebar */}
         <aside className="w-full lg:w-64 flex-shrink-0">
           <div className="sticky top-24 bg-white/[0.02] border border-white/10 rounded-2xl p-6 backdrop-blur-xl">
-            <h2 className="text-xl font-bold mb-6 text-white">Фильтры</h2>
+            <h2 className="text-xl font-bold mb-6 text-white">Фільтри</h2>
             
             <div className="mb-8">
-              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Категории</h3>
+              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Категорії</h3>
               <ul className="space-y-3">
                 <li>
                   <a href="/" className={`block transition-colors ${!categoryId ? 'text-purple-400 font-medium' : 'text-zinc-300 hover:text-white'}`}>
-                    Все категории
+                    Всі категорії
                   </a>
                 </li>
                 {categories.map((c) => (
@@ -67,12 +67,12 @@ export default async function Home({
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Бренды</h3>
+              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-4">Бренди</h3>
               <ul className="space-y-3">
                 <li>
                   <a href={`/${categoryId ? `?category=${categoryId}` : ''}`} 
                      className={`block transition-colors ${!brandId ? 'text-blue-400 font-medium' : 'text-zinc-300 hover:text-white'}`}>
-                    Все бренды
+                    Всі бренди
                   </a>
                 </li>
                 {brands.map((b) => (
@@ -92,7 +92,7 @@ export default async function Home({
         <div className="flex-grow">
           <div className="flex justify-between items-center mb-8">
             <h2 className="text-2xl font-bold text-white">
-              {products.length} {products.length === 1 ? 'товар' : (products.length > 1 && products.length < 5) ? 'товара' : 'товаров'}
+              {products.length} {products.length === 1 ? 'товар' : (products.length > 1 && products.length < 5) ? 'товари' : 'товарів'}
             </h2>
           </div>
           
@@ -103,7 +103,7 @@ export default async function Home({
             
             {products.length === 0 && (
               <div className="col-span-full py-20 text-center border border-dashed border-white/20 rounded-2xl">
-                <p className="text-zinc-500 text-lg">Товары не найдены по заданным критериям.</p>
+                <p className="text-zinc-500 text-lg">Товари не знайдені за заданими критеріями.</p>
               </div>
             )}
           </div>

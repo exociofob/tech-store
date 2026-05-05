@@ -25,9 +25,9 @@ export default function AddToCartButton({ productId }: { productId: string }) {
       });
       if (res.ok) {
         window.dispatchEvent(new Event("cart-updated"));
-        alert("Товар добавлен в корзину!");
+        alert("Товар додано до кошика!");
       } else {
-        alert("Ошибка при добавлении в корзину.");
+        alert("Помилка при додаванні в кошик.");
       }
     } catch (error) {
       console.error(error);
@@ -42,7 +42,7 @@ export default function AddToCartButton({ productId }: { productId: string }) {
       disabled={loading}
       className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98] disabled:opacity-50"
     >
-      {loading ? "Добавление..." : "В корзину"}
+      {loading ? "Додавання..." : "У кошик"}
     </button>
   );
 }
