@@ -27,6 +27,7 @@ export default function QuickAddToCart({ productId }: { productId: string }) {
         body: JSON.stringify({ productId, quantity: 1 }),
       });
       if (res.ok) {
+        window.dispatchEvent(new Event("cart-updated"));
         alert("Товар добавлен в корзину!");
       } else {
         alert("Ошибка при добавлении в корзину.");

@@ -94,8 +94,8 @@ async function main() {
     update: {},
     create: {
       id: "main-point-1",
-      name: "Main Branch",
-      address: "123 Tech Street, Cityville",
+      name: "Отделение Центр",
+      address: "ул. Дерибасовская, 1",
       workingHours: "09:00 - 21:00",
     },
   });
@@ -105,8 +105,8 @@ async function main() {
     update: {},
     create: {
       id: "north-point-2",
-      name: "North Branch",
-      address: "456 North Avenue, Cityville",
+      name: "Отделение Таирова",
+      address: "пр-т Небесной Сотни, 2",
       workingHours: "10:00 - 20:00",
     },
   });
@@ -116,8 +116,8 @@ async function main() {
     update: {},
     create: {
       id: "south-point-3",
-      name: "South Hub",
-      address: "789 South Boulevard, Cityville",
+      name: "Отделение Поселок Котовского",
+      address: "ул. Заболотного, 50",
       workingHours: "08:00 - 22:00",
     },
   });

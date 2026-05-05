@@ -49,6 +49,7 @@ export default function CartPage() {
           ...cart,
           items: cart.items.filter((i: any) => i.id !== itemId),
         });
+        window.dispatchEvent(new Event("cart-updated"));
       }
     } catch (err) {
       console.error(err);

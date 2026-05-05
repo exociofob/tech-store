@@ -1,12 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 
 export default function Navbar() {
   const { data: session } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState<number>(0);
+
+  const fetchCartCount = async () => {
+    if (!session) return;
+    try {
+      const res = await fetch("/api/cart");
+      if (res.ok) {
+        const cart = await res.json();
+        const count = cart.items?.reduce((acc: number, item: any) => acc + item.quantity, 0) || 0;
+        setCartCount(count);
+      }
+    } catch (error) {
+      console.error("Failed to fetch cart", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchCartCount();
+    const handleCartUpdated = () => fetchCartCount();
+    window.addEventListener("cart-updated", handleCartUpdated);
+    return () => window.removeEventListener("cart-updated", handleCartUpdated);
+  }, [session]);
 
   return (
     <nav className="sticky top-0 z-50 w-full backdrop-blur-md bg-black/70 border-b border-white/10 transition-all duration-300">
@@ -26,6 +48,9 @@ export default function Navbar() {
             </Link>
             <Link href="/cart" className="text-gray-300 hover:text-white transition-colors flex items-center">
               Корзина
+              {cartCount > 0 && (
+                <span className="ml-1">({cartCount})</span>
+              )}
             </Link>
           </div>
 
@@ -89,8 +114,11 @@ export default function Navbar() {
             <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="block text-base font-medium text-gray-300 hover:text-white">
               Каталог
             </Link>
-            <Link href="/cart" onClick={() => setIsMobileMenuOpen(false)} className="block text-base font-medium text-gray-300 hover:text-white">
+            <Link href="/cart" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center text-base font-medium text-gray-300 hover:text-white">
               Корзина
+              {cartCount > 0 && (
+                <span className="ml-1">({cartCount})</span>
+              )}
             </Link>
             <div className="pt-4 border-t border-white/10">
               {session ? (
