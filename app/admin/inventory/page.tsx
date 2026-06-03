@@ -19,8 +19,8 @@ export default async function AdminInventory() {
             <tr className="bg-white/5 border-b border-white/10">
               <th className="p-4 text-sm font-semibold text-zinc-400">Товар</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Бренд</th>
-              <th className="p-4 text-sm font-semibold text-zinc-400">Пункт выдачи</th>
-              <th className="p-4 text-sm font-semibold text-zinc-400">Остаток</th>
+              <th className="p-4 text-sm font-semibold text-zinc-400">Пункт видачі</th>
+              <th className="p-4 text-sm font-semibold text-zinc-400">Залишок</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -52,7 +52,7 @@ export default async function AdminInventory() {
             {inventories.length === 0 && (
               <tr>
                 <td colSpan={4} className="p-8 text-center text-zinc-500">
-                  Нет данных о складе.
+                  Немає даних про склад.
                 </td>
               </tr>
             )}

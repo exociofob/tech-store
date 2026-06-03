@@ -13,9 +13,9 @@ export default async function AdminProducts() {
   return (
     <div>
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-white">Управление товарами</h1>
+        <h1 className="text-3xl font-bold text-white">Управління товарами</h1>
         <button className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors shadow-lg shadow-purple-500/20">
-          + Добавить товар
+          + Додати товар
         </button>
       </div>
 
@@ -23,11 +23,11 @@ export default async function AdminProducts() {
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-800/50 text-zinc-400">
             <tr>
-              <th className="px-6 py-4 font-medium">Название</th>
+              <th className="px-6 py-4 font-medium">Назва</th>
               <th className="px-6 py-4 font-medium">Бренд</th>
-              <th className="px-6 py-4 font-medium">Категория</th>
-              <th className="px-6 py-4 font-medium">Цена</th>
-              <th className="px-6 py-4 font-medium text-right">Действия</th>
+              <th className="px-6 py-4 font-medium">Категорія</th>
+              <th className="px-6 py-4 font-medium">Ціна</th>
+              <th className="px-6 py-4 font-medium text-right">Дії</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
@@ -39,7 +39,7 @@ export default async function AdminProducts() {
                 <td className="px-6 py-4 text-white font-bold">${product.price.toLocaleString()}</td>
                 <td className="px-6 py-4 text-right">
                   <button className="text-blue-400 hover:text-blue-300 mr-4">Ред.</button>
-                  <button className="text-red-400 hover:text-red-300">Удалить</button>
+                  <button className="text-red-400 hover:text-red-300">Видалити</button>
                 </td>
               </tr>
             ))}

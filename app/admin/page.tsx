@@ -17,22 +17,22 @@ export default async function AdminDashboard() {
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h3 className="text-zinc-400 text-sm font-medium mb-2">Всего пользователей</h3>
+          <h3 className="text-zinc-400 text-sm font-medium mb-2">Всього користувачів</h3>
           <p className="text-3xl font-bold text-white">{usersCount}</p>
         </div>
         
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h3 className="text-zinc-400 text-sm font-medium mb-2">Товаров в каталоге</h3>
+          <h3 className="text-zinc-400 text-sm font-medium mb-2">Товарів у каталозі</h3>
           <p className="text-3xl font-bold text-white">{productsCount}</p>
         </div>
         
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h3 className="text-zinc-400 text-sm font-medium mb-2">Всего заказов</h3>
+          <h3 className="text-zinc-400 text-sm font-medium mb-2">Всього замовлень</h3>
           <p className="text-3xl font-bold text-white">{ordersCount}</p>
         </div>
         
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h3 className="text-zinc-400 text-sm font-medium mb-2">Выручка (завершенные)</h3>
+          <h3 className="text-zinc-400 text-sm font-medium mb-2">Виручка (завершені)</h3>
           <p className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-600">
             ${totalRevenue._sum.totalAmount?.toLocaleString() || 0}
           </p>

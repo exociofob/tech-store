@@ -8,17 +8,17 @@ export default async function AdminUsers() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <h1 className="text-3xl font-black text-white mb-8">Пользователи</h1>
+      <h1 className="text-3xl font-black text-white mb-8">Користувачі</h1>
       
       <div className="bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-white/5 border-b border-white/10">
-              <th className="p-4 text-sm font-semibold text-zinc-400">Имя</th>
+              <th className="p-4 text-sm font-semibold text-zinc-400">Ім'я</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Email</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Телефон</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Роль</th>
-              <th className="p-4 text-sm font-semibold text-zinc-400">Регистрация</th>
+              <th className="p-4 text-sm font-semibold text-zinc-400">Реєстрація</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -37,7 +37,7 @@ export default async function AdminUsers() {
                   </span>
                 </td>
                 <td className="p-4 text-zinc-400 text-sm">
-                  {new Date(user.createdAt).toLocaleDateString("ru-RU")}
+                  {new Date(user.createdAt).toLocaleDateString("uk-UA")}
                 </td>
               </tr>
             ))}

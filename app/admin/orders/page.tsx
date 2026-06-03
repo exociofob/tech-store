@@ -22,17 +22,17 @@ export default async function AdminOrders() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-white mb-8">Управление заказами</h1>
+      <h1 className="text-3xl font-bold text-white mb-8">Управління замовленнями</h1>
 
       <div className="bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden">
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-800/50 text-zinc-400">
             <tr>
-              <th className="px-6 py-4 font-medium">ID Заказа</th>
-              <th className="px-6 py-4 font-medium">Клиент</th>
+              <th className="px-6 py-4 font-medium">ID Замовлення</th>
+              <th className="px-6 py-4 font-medium">Клієнт</th>
               <th className="px-6 py-4 font-medium">Дата</th>
-              <th className="px-6 py-4 font-medium">Сумма</th>
-              <th className="px-6 py-4 font-medium">Пункт выдачи</th>
+              <th className="px-6 py-4 font-medium">Сума</th>
+              <th className="px-6 py-4 font-medium">Пункт видачі</th>
               <th className="px-6 py-4 font-medium">Статус</th>
             </tr>
           </thead>
