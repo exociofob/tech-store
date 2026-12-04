@@ -2,29 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast, errorMessage } from "@/lib/toast";
 
-export default function CancelOrderButton({ orderId }: { orderId: string }) {
+export default function CancelOrderButton({
+  orderId,
+  orderNumber,
+}: {
+  orderId: string;
+  orderNumber: number;
+}) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleCancel = async () => {
-    if (!confirm("Вы уверены, что хотите отменить этот заказ?")) return;
+    if (!confirm(`Скасувати замовлення #${orderNumber}?`)) return;
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/orders/${orderId}/cancel`, {
-        method: "POST",
-      });
+      const res = await fetch(`/api/orders/${orderId}/cancel`, { method: "POST" });
 
       if (res.ok) {
-        alert("Заказ успешно отменен.");
-        router.refresh(); // Reload to show updated status
+        toast.success(`Замовлення #${orderNumber} скасовано`);
+        router.refresh();
       } else {
-        const data = await res.json();
-        alert(data.message || "Ошибка при отмене заказа.");
+        toast.error(await errorMessage(res, "Не вдалося скасувати замовлення"));
       }
-    } catch (err) {
-      alert("Внутренняя ошибка сервера.");
+    } catch {
+      toast.error("Помилка мережі. Спробуйте ще раз");
     } finally {
       setLoading(false);
     }
@@ -36,7 +40,7 @@ export default function CancelOrderButton({ orderId }: { orderId: string }) {
       disabled={loading}
       className="text-sm px-4 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors disabled:opacity-50"
     >
-      {loading ? "Отмена..." : "Отменить заказ"}
+      {loading ? "Скасування..." : "Скасувати"}
     </button>
   );
 }

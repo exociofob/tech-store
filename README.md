@@ -1,36 +1,182 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TechStore
 
-## Getting Started
+Интернет-магазин техники: каталог с фильтрами по категориям и брендам, карточки товаров, корзина, оформление заказа с выбором пункта выдачи, личный кабинет с историей заказов и админ-панель.
 
-First, run the development server:
+**Стек:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Prisma 7 + PostgreSQL · NextAuth 4 (вход по email и паролю)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Что нужно установить
+
+| Программа | Версия | Зачем |
+|---|---|---|
+| [Node.js](https://nodejs.org/) | 20.19+, 22.12+ или 24+ (рекомендуется текущая LTS) | запуск сайта, установка пакетов |
+| [PostgreSQL](https://www.postgresql.org/download/) | 14+ | база данных |
+
+На Windows обе программы можно поставить через winget:
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS --exact
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```powershell
+winget install --id PostgreSQL.PostgreSQL.18 --exact
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Установщик PostgreSQL попросит придумать пароль пользователя `postgres`. Он понадобится на шаге 2.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> После установки Node.js откройте **новый** терминал, иначе команды `node` и `npm` не найдутся.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Запуск с нуля
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 1. Установить зависимости
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+npm install
+```
 
-## Deploy on Vercel
+Если npm 11+ пишет, что у пакетов есть установочные скрипты, которые не разрешены, — для нужных пакетов они уже разрешены в `package.json` (раздел `allowScripts`). Предупреждение про `puppeteer` можно игнорировать: сайту он не нужен.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 2. Создать файл `.env`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Скопируйте шаблон:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Заполните значения в `.env`:
+
+```env
+DATABASE_URL="postgresql://postgres:ВАШ_ПАРОЛЬ@localhost:5432/techstore"
+NEXTAUTH_SECRET="длинная случайная строка"
+NEXTAUTH_URL="http://localhost:3000"
+```
+
+| Переменная | Что это |
+|---|---|
+| `DATABASE_URL` | адрес базы: пользователь, пароль, хост, порт и имя базы |
+| `NEXTAUTH_SECRET` | ключ для подписи сессий. Без него вход не работает |
+| `NEXTAUTH_URL` | адрес, по которому открывается сайт. Должен совпадать с реальным портом |
+
+Сгенерировать `NEXTAUTH_SECRET` можно так:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Файл `.env` содержит пароли и не попадает в git.
+
+### 3. Создать базу данных
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE DATABASE techstore;"
+```
+
+(Путь зависит от версии PostgreSQL. Можно создать базу и через pgAdmin.)
+
+### 4. Создать таблицы
+
+```powershell
+npx prisma migrate deploy
+```
+
+Команда применяет миграции из папки `prisma/migrations`.
+
+### 5. Заполнить тестовыми данными
+
+```powershell
+npm run seed
+```
+
+> ⚠️ Seed **удаляет** все товары, заказы, корзины, отзывы и остатки на складе и создаёт их заново. Остатки при этом случайные. Пользователи и пункты выдачи сохраняются. Не запускайте его на базе с настоящими заказами.
+
+Тексты каталога (категории, пункты выдачи, описания, характеристики, цены в гривнах) лежат в `prisma/content.ts`. Чтобы обновить их в уже заполненной базе, не трогая заказы и остатки, выполните `npm run content`.
+
+### 6. Запустить сайт
+
+```powershell
+npm run dev
+```
+
+Сайт откроется на [http://localhost:3000](http://localhost:3000).
+
+---
+
+## Тестовые аккаунты
+
+Создаются командой `npm run seed`:
+
+| Роль | Email | Пароль |
+|---|---|---|
+| Администратор | `admin@techstore.com` | `admin123` |
+| Покупатель | `user@techstore.com` | `user123` |
+
+Админ-панель доступна по адресу `/admin` только пользователю с ролью `ADMIN`.
+
+> Это пароли для разработки. На реальном сервере их нужно сменить.
+
+---
+
+## Команды
+
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | запуск в режиме разработки с автообновлением |
+| `npm run build` | сборка для продакшена |
+| `npm run start` | запуск собранной версии (после `build`) |
+| `npm run lint` | проверка кода ESLint |
+| `npm run seed` | заполнение базы тестовыми данными (см. предупреждение выше) |
+| `npm run content` | обновить описания, характеристики и цены товаров из `prisma/content.ts` без удаления заказов |
+| `npm run studio` | Prisma Studio — просмотр и правка данных в браузере |
+| `npx prisma migrate dev --name описание` | создать миграцию после изменения `prisma/schema.prisma` |
+| `npx prisma migrate deploy` | применить существующие миграции |
+
+---
+
+## Структура проекта
+
+```
+app/
+  page.tsx               главная: каталог и фильтры
+  product/[id]/          страница товара
+  cart/                  корзина
+  checkout/              оформление заказа
+  profile/               личный кабинет и история заказов
+  login/, register/      вход и регистрация
+  admin/                 админ-панель (дашборд, товары, заказы, склад, пользователи)
+  api/
+    auth/                NextAuth и регистрация
+    cart/                добавление, просмотр и удаление позиций корзины
+    checkout/            оформление заказа и списание со склада
+    orders/[id]/cancel/  отмена заказа с возвратом на склад
+    pickup-points/       список пунктов выдачи
+    admin/               API админки: товары, загрузка фото, заказы, склад
+  uploads/products/      отдаёт фото, загруженные через админку
+components/              Navbar, Footer, карточка товара, кнопки корзины
+lib/
+  auth.ts                настройки NextAuth
+  prisma.ts              подключение к базе
+prisma/
+  schema.prisma          схема базы данных
+  migrations/            миграции
+  seed.ts                тестовые данные
+public/images/           фотографии товаров из seed
+uploads/products/        фото, загруженные через админку (не в git; при переносе сервера скопируйте папку)
+```
+
+---
+
+## Частые проблемы
+
+**`node` / `npm` не найдены после установки.** Закройте и снова откройте терминал (или редактор, в котором он встроен).
+
+**После входа перекидывает не туда или вход не работает.** Проверьте, что `NEXTAUTH_URL` совпадает с адресом в браузере. Если порт 3000 занят и Next.js запустился на 3001, освободите 3000 или поменяйте порт в `NEXTAUTH_URL`.
+
+**`Can't reach database server` / ошибка подключения к базе.** Проверьте, что служба PostgreSQL запущена (`Get-Service postgresql*`) и что пароль в `DATABASE_URL` правильный. Если в пароле есть спецсимволы (`@`, `:`, `/`, `#`), их нужно закодировать (например `@` → `%40`).
+
+**`The table ... does not exist`.** Не применены миграции. Выполните `npx prisma migrate deploy`.
+
+**Пустой каталог.** База не заполнена. Выполните `npm run seed`.

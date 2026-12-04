@@ -1,49 +1,40 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import Link from "next/link";
+import { currentUserIsAdmin } from "@/lib/admin";
+import AdminNav from "@/components/admin/AdminNav";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerSession(authOptions);
-
-  if (!session || (session.user as any)?.role !== "ADMIN") {
+  // Роль проверяется по БД, а не по сессии: права могли отозвать после входа
+  if (!(await currentUserIsAdmin())) {
     redirect("/");
   }
 
   return (
-    <div className="flex h-full min-h-[calc(100vh-4rem)]">
-      {/* Admin Sidebar */}
-      <aside className="w-64 bg-zinc-900 border-r border-white/10 flex-shrink-0">
-        <div className="p-6">
-          <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600 mb-8">
-            Панель керування
-          </h2>
-          <nav className="space-y-2">
-            <Link href="/admin" className="block px-4 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors">
-              Дашборд
+    <div className="flex flex-col md:flex-row h-full min-h-[calc(100vh-4rem)]">
+      {/* На телефоне — полоса вкладок сверху, с md — боковая панель */}
+      <aside className="md:w-64 bg-zinc-900 border-b md:border-b-0 md:border-r border-white/10 flex-shrink-0">
+        <div className="px-4 py-3 md:p-6 md:sticky md:top-16">
+          <div className="flex items-center justify-between gap-4 mb-3 md:mb-8">
+            <h2 className="text-lg md:text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+              Панель керування
+            </h2>
+            <Link href="/" className="md:hidden text-xs text-zinc-400 hover:text-white whitespace-nowrap">
+              ← До магазину
             </Link>
-            <Link href="/admin/products" className="block px-4 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors">
-              Товари
-            </Link>
-            <Link href="/admin/orders" className="block px-4 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors">
-              Замовлення
-            </Link>
-            <Link href="/admin/inventory" className="block px-4 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors">
-              Склад
-            </Link>
-            <Link href="/admin/users" className="block px-4 py-3 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors">
-              Користувачі
-            </Link>
-          </nav>
+          </div>
+          <AdminNav />
+          <Link href="/" className="hidden md:block mt-8 px-4 text-sm text-zinc-500 hover:text-white transition-colors">
+            ← До магазину
+          </Link>
         </div>
       </aside>
 
-      {/* Admin Content */}
-      <main className="flex-grow p-8 bg-black overflow-auto">
+      {/* min-w-0 не даёт широким таблицам растягивать страницу за край экрана */}
+      <main className="flex-grow min-w-0 p-4 sm:p-6 md:p-8 bg-black">
         {children}
       </main>
     </div>

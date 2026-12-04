@@ -1,46 +1,96 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
+import { toast } from "@/lib/toast";
+import { safeCallbackUrl } from "@/lib/safeRedirect";
+import { PASSWORD_MIN_LENGTH, validateRegistration, type RegistrationField } from "@/lib/registration";
 
-export default function RegisterPage() {
+type Field = RegistrationField | "confirmPassword";
+
+const inputBase =
+  "appearance-none relative block w-full px-4 py-3 border bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 transition-colors";
+
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
   const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "", phone: "" });
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const update = (field: Field, value: string) => {
+    setFormData((d) => ({ ...d, [field]: value }));
+    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
+    setFormError("");
 
+    const check = validateRegistration(formData);
+    if (!check.ok) {
+      setErrors({ [check.field]: check.message });
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
-      setError("Паролі не співпадають");
-      setLoading(false);
+      setErrors({ confirmPassword: "Паролі не співпадають" });
       return;
     }
 
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          password: formData.password,
+        }),
       });
 
-      if (res.ok) {
-        alert("Реєстрація успішна! Тепер ви можете увійти.");
-        router.push("/login");
-      } else {
-        const data = await res.json();
-        setError(data.message || "Помилка при реєстрації");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.field) setErrors({ [data.field as Field]: data.message });
+        else setFormError(data.message || "Помилка при реєстрації");
+        setLoading(false);
+        return;
       }
-    } catch (err) {
-      setError("Внутрішня помилка сервера");
-    } finally {
+
+      // Сразу входим тем же email и паролем, без повторного ввода на /login
+      const login = await signIn("credentials", {
+        email: check.data.email,
+        password: formData.password,
+        redirect: false,
+      });
+
+      if (login?.error) {
+        toast.success("Акаунт створено. Увійдіть, щоб продовжити");
+        router.push(callbackUrl === "/" ? "/login" : `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+        return;
+      }
+
+      toast.success(`Вітаємо, ${check.data.name}! Акаунт створено`);
+      router.push(callbackUrl);
+      router.refresh();
+    } catch {
+      setFormError("Не вдалося зв’язатися з сервером");
       setLoading(false);
     }
   };
+
+  const field = (name: Field) => ({
+    "aria-invalid": !!errors[name],
+    className: `${inputBase} ${errors[name] ? "border-red-500/60 focus:border-red-500" : "border-white/10 focus:border-purple-500"}`,
+  });
+  const hint = (name: Field) => errors[name] && <p className="text-red-400 text-sm mt-1">{errors[name]}</p>;
+
+  const loginHref = callbackUrl === "/" ? "/login" : `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 
   return (
     <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -50,68 +100,94 @@ export default function RegisterPage() {
             Реєстрація
           </h2>
         </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && <div className="text-red-500 text-sm text-center">{error}</div>}
-          <div className="rounded-md shadow-sm space-y-4">
-            <input
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition-colors"
-              placeholder="Ваше ім'я"
-            />
-            <input
-              type="email"
-              required
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition-colors"
-              placeholder="Email адреса"
-            />
-            <input
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition-colors"
-              placeholder="Номер телефону (необов'язково)"
-            />
-            <input
-              type="password"
-              required
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition-colors"
-              placeholder="Пароль"
-            />
-            <input
-              type="password"
-              required
-              value={formData.confirmPassword}
-              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-              className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition-colors"
-              placeholder="Підтвердіть пароль"
-            />
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit} noValidate>
+          {formError && <div className="text-red-500 text-sm text-center">{formError}</div>}
+          <div className="space-y-4">
+            <div>
+              <input
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                value={formData.name}
+                onChange={(e) => update("name", e.target.value)}
+                placeholder="Ваше ім'я"
+                {...field("name")}
+              />
+              {hint("name")}
+            </div>
+            <div>
+              <input
+                type="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={(e) => update("email", e.target.value)}
+                placeholder="Email адреса"
+                {...field("email")}
+              />
+              {hint("email")}
+            </div>
+            <div>
+              <input
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                value={formData.phone}
+                onChange={(e) => update("phone", e.target.value)}
+                placeholder="Телефон, +380… (необов'язково)"
+                {...field("phone")}
+              />
+              {hint("phone")}
+            </div>
+            <div>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={formData.password}
+                onChange={(e) => update("password", e.target.value)}
+                placeholder={`Пароль (від ${PASSWORD_MIN_LENGTH} символів)`}
+                {...field("password")}
+              />
+              {hint("password")}
+            </div>
+            <div>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={formData.confirmPassword}
+                onChange={(e) => update("confirmPassword", e.target.value)}
+                placeholder="Підтвердіть пароль"
+                {...field("confirmPassword")}
+              />
+              {hint("confirmPassword")}
+            </div>
           </div>
 
           <div>
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 focus:outline-none shadow-lg shadow-purple-500/25 active:scale-[0.98] transition-all"
+              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 focus:outline-none shadow-lg shadow-purple-500/25 active:scale-[0.98] transition-all disabled:opacity-60"
             >
               {loading ? "Реєстрація..." : "Зареєструватися"}
             </button>
           </div>
-          
+
           <div className="text-center text-sm text-zinc-400">
             Вже є акаунт?{" "}
-            <Link href="/login" className="font-medium text-purple-400 hover:text-purple-300">
+            <Link href={loginHref} className="font-medium text-purple-400 hover:text-purple-300">
               Увійти
             </Link>
           </div>
         </form>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <RegisterForm />
+    </Suspense>
   );
 }

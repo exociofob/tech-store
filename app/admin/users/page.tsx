@@ -11,10 +11,11 @@ export default async function AdminUsers() {
       <h1 className="text-3xl font-black text-white mb-8">Користувачі</h1>
       
       <div className="bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden">
-        <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
             <tr className="bg-white/5 border-b border-white/10">
-              <th className="p-4 text-sm font-semibold text-zinc-400">Ім'я</th>
+              <th className="p-4 text-sm font-semibold text-zinc-400">Ім’я</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Email</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Телефон</th>
               <th className="p-4 text-sm font-semibold text-zinc-400">Роль</th>
@@ -43,6 +44,7 @@ export default async function AdminUsers() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

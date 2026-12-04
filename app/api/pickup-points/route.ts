@@ -6,6 +6,7 @@ export async function GET() {
     const points = await prisma.pickupPoint.findMany();
     return NextResponse.json(points);
   } catch (error) {
-    return NextResponse.json({ message: "Error loading pickup points" }, { status: 500 });
+    console.error("Failed to load pickup points", error);
+    return NextResponse.json({ message: "Не вдалося завантажити пункти видачі" }, { status: 500 });
   }
 }
