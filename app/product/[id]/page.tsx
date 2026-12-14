@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import ProductGallery from "@/components/product/ProductGallery";
 import AddToCartButton from "@/components/AddToCartButton";
 import { formatPrice } from "@/lib/format";
 import { plural, REVIEW_FORMS } from "@/lib/plural";
@@ -30,7 +30,9 @@ export default async function ProductPage({
 }) {
   const { id } = await params;
 
-  const product = await prisma.product.findUnique({
+  // Товар и сессия читаются параллельно, а не друг за другом
+  const [product, session] = await Promise.all([
+    prisma.product.findUnique({
     where: { id },
     include: {
       brand: true,
@@ -44,7 +46,9 @@ export default async function ProductPage({
         orderBy: { createdAt: "desc" },
       },
     },
-  });
+    }),
+    getServerSession(authOptions),
+  ]);
 
   if (!product) {
     notFound();
@@ -54,7 +58,6 @@ export default async function ProductPage({
     ? product.reviews.reduce((acc, rev) => acc + rev.rating, 0) / product.reviews.length 
     : 0;
 
-  const session = await getServerSession(authOptions);
   const userId = session?.user?.id ?? null;
   const myReview = userId ? product.reviews.find((r) => r.userId === userId) ?? null : null;
   const canReview = userId ? await hasPurchased(userId, product.id) : null;
@@ -71,28 +74,11 @@ export default async function ProductPage({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* Product Image Area */}
-        <div className="relative rounded-3xl bg-zinc-200 border border-white/10 aspect-square flex items-center justify-center overflow-hidden">
-          {product.image ? (
-            <div className="relative w-full h-full p-8">
-              <Image 
-                src={product.image} 
-                alt={product.name} 
-                fill
-                sizes="(min-width: 1024px) 600px, 100vw"
-                preload
-                className="object-contain p-8 mix-blend-multiply"
-              />
-            </div>
-          ) : (
-            <>
-              <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/10 to-blue-500/10" />
-              <svg className="w-32 h-32 text-zinc-700 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </>
-          )}
-        </div>
+        {/* Галерея фото */}
+        <ProductGallery
+          images={product.images.length ? product.images : product.image ? [product.image] : []}
+          name={product.name}
+        />
 
         {/* Product Info */}
         <div className="flex flex-col">

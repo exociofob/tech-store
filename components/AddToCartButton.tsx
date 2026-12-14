@@ -1,21 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { toast, errorMessage } from "@/lib/toast";
 
 export default function AddToCartButton({ productId }: { productId: string }) {
-  const { data: session } = useSession();
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleAddToCart = async () => {
-    if (!session) {
-      router.push(`/login?callbackUrl=/product/${productId}`);
-      return;
-    }
-
     setLoading(true);
     try {
       const res = await fetch("/api/cart", {

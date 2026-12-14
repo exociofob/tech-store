@@ -52,8 +52,9 @@ export default function CartPage() {
     ).finally(() => setLoading(false));
   }, []);
 
+  // Корзина есть и у гостя. После входа (смена статуса) сервер переносит гостевую корзину в аккаунт.
   useEffect(() => {
-    if (status === "authenticated") applyLoad(fetchCartItems());
+    if (status !== "loading") applyLoad(fetchCartItems());
   }, [status, applyLoad]);
 
   const retry = () => {
@@ -104,20 +105,8 @@ export default function CartPage() {
     }
   };
 
-  if (status === "loading" || (status === "authenticated" && loading)) {
+  if (status === "loading" || loading) {
     return <div className="max-w-7xl mx-auto px-4 py-12 text-zinc-400">Завантаження...</div>;
-  }
-
-  if (status === "unauthenticated") {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-12 text-center text-white">
-        <h1 className="text-3xl font-bold mb-4">Кошик</h1>
-        <p className="text-zinc-400 mb-8">Увійдіть в акаунт, щоб переглядати кошик.</p>
-        <Link href="/login?callbackUrl=/cart" className="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors">
-          Увійти
-        </Link>
-      </div>
-    );
   }
 
   if (loadError) {
@@ -272,6 +261,15 @@ export default function CartPage() {
             >
               Оформити замовлення
             </Link>
+            {status === "unauthenticated" && (
+              <p className="text-zinc-500 text-sm text-center mt-4">
+                Можна оформити без реєстрації.{" "}
+                <Link href="/login?callbackUrl=/cart" className="text-purple-400 hover:text-purple-300">
+                  Увійдіть
+                </Link>
+                , щоб зберегти кошик і бачити замовлення в кабінеті.
+              </p>
+            )}
           </div>
         </div>
       )}

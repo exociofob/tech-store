@@ -7,9 +7,12 @@ import { toast, errorMessage } from "@/lib/toast";
 export default function CancelOrderButton({
   orderId,
   orderNumber,
+  accessToken,
 }: {
   orderId: string;
   orderNumber: number;
+  /** Для гостя: секрет из ссылки на заказ вместо входа в аккаунт */
+  accessToken?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -19,7 +22,11 @@ export default function CancelOrderButton({
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/orders/${orderId}/cancel`, { method: "POST" });
+      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: accessToken }),
+      });
 
       if (res.ok) {
         toast.success(`Замовлення #${orderNumber} скасовано`);

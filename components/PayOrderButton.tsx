@@ -4,13 +4,18 @@ import { useState } from "react";
 import { toast, errorMessage } from "@/lib/toast";
 import { redirectToPayment } from "@/lib/redirectToPayment";
 
-export default function PayOrderButton({ orderId }: { orderId: string }) {
+/** accessToken — для гостя: секрет из ссылки на заказ вместо входа в аккаунт */
+export default function PayOrderButton({ orderId, accessToken }: { orderId: string; accessToken?: string }) {
   const [loading, setLoading] = useState(false);
 
   const pay = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/orders/${orderId}/pay`, { method: "POST" });
+      const res = await fetch(`/api/orders/${orderId}/pay`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: accessToken }),
+      });
       if (res.ok) {
         const data = await res.json();
         redirectToPayment(data.payment);

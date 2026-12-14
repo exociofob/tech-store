@@ -13,7 +13,8 @@ export type ProductFormValues = {
   category: string;
   price: string;
   description: string;
-  image: string | null;
+  /** Фото по порядку, первое — главное */
+  images: string[];
   isActive: boolean;
   specifications: { name: string; value: string }[];
 };
@@ -52,7 +53,8 @@ export default function ProductForm({
   const [category, setCategory] = useState(initial.category);
   const [price, setPrice] = useState(initial.price);
   const [description, setDescription] = useState(initial.description);
-  const [image, setImage] = useState(initial.image);
+  const [images, setImages] = useState<string[]>(initial.images);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [isActive, setIsActive] = useState(initial.isActive);
   const [specs, setSpecs] = useState<Spec[]>(() =>
     (initial.specifications.length ? initial.specifications : [{ name: "", value: "" }]).map((s, i) => ({
@@ -64,45 +66,78 @@ export default function ProductForm({
     Object.fromEntries((pickupPoints ?? []).map((p) => [p.id, "0"])),
   );
 
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState(0); // сколько файлов ещё загружается
   const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
 
   const fieldError = (field: string) => (error?.field === field ? error.message : null);
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
+  const uploadOne = async (file: File): Promise<string | null> => {
     if (file.size > PRODUCT_LIMITS.maxImageBytes) {
-      setError({ field: "image", message: "Файл більший за 5 МБ" });
-      return;
+      setError({ field: "image", message: `«${file.name}» більший за 5 МБ` });
+      return null;
     }
-    setUploading(true);
-    setError(null);
     try {
       const form = new FormData();
       form.append("file", file);
       const res = await fetch("/api/admin/uploads", { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError({ field: "image", message: data.message || "Не вдалося завантажити фото" });
-      } else {
-        setImage(data.url);
+        setError({ field: "image", message: `«${file.name}»: ${data.message || "не вдалося завантажити"}` });
+        return null;
       }
+      return data.url as string;
     } catch {
       setError({ field: "image", message: "Помилка мережі" });
+      return null;
+    }
+  };
+
+  /** Загружает файлы по очереди и добавляет в конец галереи в том же порядке. */
+  const upload = async (fileList: FileList | null | undefined) => {
+    const free = PRODUCT_LIMITS.maxImages - images.length;
+    const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith("image/") || f.type === "");
+    if (files.length === 0) return;
+    setError(null);
+    if (free <= 0) {
+      setError({ field: "image", message: `Не більше ${PRODUCT_LIMITS.maxImages} фото` });
+      return;
+    }
+    const batch = files.slice(0, free);
+    if (files.length > free) {
+      setError({ field: "image", message: `Додано лише ${free} з ${files.length}: максимум ${PRODUCT_LIMITS.maxImages} фото` });
+    }
+    setUploading(batch.length);
+    try {
+      for (const file of batch) {
+        const url = await uploadOne(file);
+        if (url) setImages((list) => (list.includes(url) ? list : [...list, url]));
+        setUploading((n) => n - 1);
+      }
     } finally {
-      setUploading(false);
+      setUploading(0);
       if (fileInput.current) fileInput.current.value = "";
     }
   };
+
+  const moveImage = (from: number, to: number) =>
+    setImages((list) => {
+      if (to < 0 || to >= list.length || from === to) return list;
+      const next = [...list];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+
+  const removeImage = (url: string) => setImages((list) => list.filter((u) => u !== url));
 
   const updateSpec = (key: number, patch: Partial<Spec>) =>
     setSpecs((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (uploading) return;
+    if (uploading > 0) return;
 
     const stockNumbers: Record<string, number> = {};
     for (const [id, value] of Object.entries(stock)) {
@@ -126,7 +161,7 @@ export default function ProductForm({
           category,
           price,
           description,
-          image,
+          images,
           isActive,
           specifications: specs.map(({ name, value }) => ({ name, value })),
           ...(isNew ? { stock: stockNumbers } : {}),
@@ -159,69 +194,138 @@ export default function ProductForm({
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
         {/* Фото */}
         <section data-field="image" className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h2 className="text-white font-semibold mb-4">Фото</h2>
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              upload(e.dataTransfer.files[0]);
-            }}
-            className={`relative aspect-square rounded-xl overflow-hidden border-2 border-dashed transition-colors ${
-              dragOver ? "border-purple-500 bg-purple-500/10" : image ? "border-transparent bg-zinc-200" : "border-white/15 bg-white/[0.03]"
-            }`}
-          >
-            {image ? (
-              <Image src={image} alt="Фото товару" fill sizes="320px" className="object-contain p-4 mix-blend-multiply" />
-            ) : (
+          <div className="flex items-baseline justify-between gap-2 mb-4">
+            <h2 className="text-white font-semibold">Фото</h2>
+            <span className="text-xs text-zinc-500">
+              {images.length} / {PRODUCT_LIMITS.maxImages}
+            </span>
+          </div>
+
+          {images.length > 0 && (
+            <ul className="grid grid-cols-3 gap-2 mb-3" aria-label="Фото товару, перше — головне">
+              {images.map((url, i) => (
+                <li
+                  key={url}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragIndex(i);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    if (dragIndex === null) return; // файлы с компьютера обрабатывает зона ниже
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onDrop={(e) => {
+                    if (dragIndex === null) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moveImage(dragIndex, i);
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={`group relative aspect-square rounded-lg overflow-hidden bg-zinc-200 cursor-grab active:cursor-grabbing ring-2 ${
+                    i === 0 ? "ring-purple-500" : "ring-transparent"
+                  } ${dragIndex === i ? "opacity-40" : ""}`}
+                >
+                  <Image src={url} alt={`Фото ${i + 1}`} fill sizes="100px" className="object-contain p-1.5 mix-blend-multiply pointer-events-none" />
+                  {i === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-purple-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      Головне
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeImage(url)}
+                    aria-label={`Прибрати фото ${i + 1}`}
+                    className="absolute right-1 top-1 h-6 w-6 rounded-full bg-black/70 text-white text-xs opacity-100 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-600"
+                  >
+                    ✕
+                  </button>
+                  <div className="absolute inset-x-1 bottom-1 flex justify-between opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => moveImage(i, i - 1)}
+                      disabled={i === 0}
+                      aria-label={`Посунути фото ${i + 1} ліворуч`}
+                      className="h-6 w-6 rounded-full bg-black/70 text-white text-xs disabled:invisible hover:bg-purple-600"
+                    >
+                      ←
+                    </button>
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => moveImage(i, 0)}
+                        className="h-6 rounded-full bg-black/70 px-2 text-[10px] text-white hover:bg-purple-600"
+                      >
+                        Головне
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => moveImage(i, i + 1)}
+                      disabled={i === images.length - 1}
+                      aria-label={`Посунути фото ${i + 1} праворуч`}
+                      className="h-6 w-6 rounded-full bg-black/70 text-white text-xs disabled:invisible hover:bg-purple-600"
+                    >
+                      →
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {images.length < PRODUCT_LIMITS.maxImages && (
+            <div
+              onDragOver={(e) => {
+                if (dragIndex !== null) return;
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                if (dragIndex !== null) return;
+                e.preventDefault();
+                setDragOver(false);
+                upload(e.dataTransfer.files);
+              }}
+              className={`relative rounded-xl border-2 border-dashed transition-colors ${
+                images.length === 0 ? "aspect-square" : "h-28"
+              } ${dragOver ? "border-purple-500 bg-purple-500/10" : "border-white/15 bg-white/[0.03]"}`}
+            >
               <button
                 type="button"
                 onClick={() => fileInput.current?.click()}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400 hover:text-white p-4 text-center"
+                disabled={uploading > 0}
+                className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400 hover:text-white p-4 text-center disabled:cursor-wait"
               >
-                <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span className="text-sm">Натисніть або перетягніть фото сюди</span>
-                <span className="text-xs text-zinc-500">JPG, PNG або WebP, до 5 МБ</span>
+                {images.length === 0 && (
+                  <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                )}
+                <span className="text-sm">
+                  {uploading > 0
+                    ? `Завантаження... (${uploading})`
+                    : images.length === 0
+                      ? "Натисніть або перетягніть фото сюди"
+                      : "+ Додати ще фото"}
+                </span>
+                <span className="text-xs text-zinc-500">JPG, PNG або WebP, до 5 МБ. Можна кілька одразу</span>
               </button>
-            )}
-            {uploading && (
-              <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-sm">
-                Завантаження...
-              </div>
-            )}
-          </div>
+            </div>
+          )}
           <input
             ref={fileInput}
             type="file"
+            multiple
             accept="image/jpeg,image/png,image/webp"
             className="hidden"
-            onChange={(e) => upload(e.target.files?.[0])}
+            onChange={(e) => upload(e.target.files)}
           />
-          {image && (
-            <div className="flex gap-2 mt-3">
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                disabled={uploading}
-                className="flex-1 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm disabled:opacity-50"
-              >
-                Замінити
-              </button>
-              <button
-                type="button"
-                onClick={() => setImage(null)}
-                disabled={uploading}
-                className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm disabled:opacity-50"
-              >
-                Прибрати
-              </button>
-            </div>
+          {images.length > 1 && (
+            <p className="text-xs text-zinc-500 mt-2">Перше фото — головне: його видно в каталозі й кошику. Порядок можна змінити перетягуванням або стрілками.</p>
           )}
           {fieldError("image") && <p className="text-sm text-red-400 mt-2">{fieldError("image")}</p>}
         </section>
@@ -415,7 +519,7 @@ export default function ProductForm({
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={saving || uploading}
+          disabled={saving || uploading > 0}
           className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl transition-colors shadow-lg shadow-purple-500/20 disabled:opacity-50"
         >
           {saving ? "Збереження..." : isNew ? "Створити товар" : "Зберегти зміни"}

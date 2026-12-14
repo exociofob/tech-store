@@ -13,6 +13,7 @@ model User {
   password_hash String
   phone         String?
   roleId        String
+  passwordChangedAt DateTime? // после смены пароля старые сессии перестают действовать
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -22,6 +23,7 @@ model User {
   reviews       Review[]
   favorites     Favorite[]
   cart          Cart?
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Role {
@@ -35,7 +37,8 @@ model Product {
   name        String
   description String
   price       Float
-  image       String?
+  image       String?  // главное фото = images[0], для карточек и корзины
+  images      String[] @default([]) // все фото товара по порядку (галерея)
   isActive    Boolean  @default(true) // false — скрыт из каталога (товар уже есть в заказах, удалить нельзя)
   brandId     String
   categoryId  String
@@ -50,6 +53,10 @@ model Product {
   inventories    Inventory[]
   reviews        Review[]
   favorites      Favorite[]
+
+  @@index([isActive])
+  @@index([categoryId])
+  @@index([brandId])
 }
 
 model Category {
@@ -71,13 +78,18 @@ model ProductSpecification {
   value     String
 
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
 }
 
 model Cart {
-  id     String     @id @default(uuid())
-  userId String     @unique
-  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items  CartItem[]
+  id         String     @id @default(uuid())
+  userId     String?    @unique // корзина покупателя с аккаунтом
+  guestToken String?    @unique // корзина гостя: токен из httpOnly-cookie
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @default(now()) @updatedAt
+  user       User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      CartItem[]
 }
 
 model CartItem {
@@ -88,18 +100,26 @@ model CartItem {
 
   cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@index([cartId])
 }
 
 model Order {
   id               String   @id @default(uuid())
   number           Int      @unique @default(autoincrement()) // короткий номер для покупателя: #1001
-  userId           String
+  userId           String?  // null — заказ гостя без аккаунта
+  guestEmail       String?  // email гостя для писем о заказе (необязательный)
+  accessToken      String?  @unique // ссылка /order/<token> на заказ, в том числе для гостя
   status           String   @default("NEW") // NEW, PROCESSING, DELIVERING, COMPLETED, CANCELLED
   totalAmount      Float
   recipientName    String?
   recipientPhone   String?
   shippingAddressId String?
-  pickupPointId    String?
+  pickupPointId    String?  // для самовывоза — пункт выдачи, для доставки — пункт, откуда отправляем (с него списан товар)
+  deliveryMethod   String   @default("PICKUP") // PICKUP, NOVA_POSHTA, COURIER
+  deliveryCity     String?  // Нова Пошта и курьер
+  deliveryAddress  String?  // отделение/почтомат НП или адрес для курьера
+  npWarehouseRef   String?  // Ref отделения в API Новой Почты
+  deliveryCost     Float    @default(0) // входит в totalAmount
   paymentMethod    String   @default("CASH")   // CASH — при отриманні, LIQPAY — онлайн карткою
   paymentStatus    String   @default("UNPAID") // UNPAID, PAID, FAILED
   paidAt           DateTime?
@@ -107,10 +127,11 @@ model Order {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  user             User         @relation(fields: [userId], references: [id])
+  user             User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
   shippingAddress  Address?     @relation(fields: [shippingAddressId], references: [id])
   pickupPoint      PickupPoint? @relation(fields: [pickupPointId], references: [id])
   items            OrderItem[]
+  @@index([userId])
 }
 
 model OrderItem {
@@ -122,6 +143,8 @@ model OrderItem {
 
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product   Product @relation(fields: [productId], references: [id])
+  @@index([orderId])
+  @@index([productId])
 }
 
 model PickupPoint {
@@ -143,17 +166,25 @@ model Inventory {
   pickupPoint   PickupPoint @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
   
   @@unique([productId, pickupPointId])
+  @@index([pickupPointId])
 }
 
+/** Сохранённые адреса доставки покупателя: подставляются при оформлении. */
 model Address {
-  id           String  @id @default(uuid())
-  userId       String
-  addressLine  String
-  city         String
-  zipCode      String
+  id             String   @id @default(uuid())
+  userId         String
+  kind           String   @default("COURIER") // NOVA_POSHTA, COURIER
+  city           String
+  addressLine    String   // НП: название отделения/почтомата; курьер: улица, дом, квартира
+  npWarehouseRef String?  // Ref отделения в API Новой Почты
+  zipCode        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt // последний раз использован — такие выше в списке
 
-  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orders       Order[]
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders         Order[]
+
+  @@index([userId])
 }
 
 model Review {
@@ -180,4 +211,17 @@ model Favorite {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@id([userId, productId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique // sha256 от токена из письма; сам токен не храним
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

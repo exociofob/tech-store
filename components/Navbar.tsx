@@ -8,7 +8,7 @@ import Logo from "@/components/Logo";
 import { CATALOG_PATH } from "@/lib/catalog";
 
 export default function Navbar() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState<number>(0);
 
@@ -16,17 +16,18 @@ export default function Navbar() {
   const isAdmin = session?.user?.role === "ADMIN";
   const close = () => setIsMobileMenuOpen(false);
 
+  // Корзина есть и у гостя. Смена userId (вход/выход) перечитывает счётчик:
+  // после входа сервер переносит гостевую корзину в аккаунт.
   useEffect(() => {
-    if (!userId) return;
+    if (status === "loading") return;
     let cancelled = false;
 
     const fetchCartCount = async () => {
       try {
-        const res = await fetch("/api/cart");
+        const res = await fetch("/api/cart?count");
         if (!res.ok || cancelled) return;
-        const cart: { items?: { quantity: number }[] } = await res.json();
-        const count = cart.items?.reduce((acc, item) => acc + item.quantity, 0) ?? 0;
-        if (!cancelled) setCartCount(count);
+        const data: { count?: number } = await res.json();
+        if (!cancelled) setCartCount(data.count ?? 0);
       } catch (error) {
         console.error("Failed to fetch cart", error);
       }
@@ -38,16 +39,16 @@ export default function Navbar() {
       cancelled = true;
       window.removeEventListener("cart-updated", fetchCartCount);
     };
-  }, [userId]);
+  }, [userId, status]);
 
-  const badge = session && cartCount > 0 ? cartCount : 0;
+  const badge = cartCount;
 
   return (
     <>
       {/* Промо-полоса */}
       <div className="bg-gradient-to-r from-purple-700 via-violet-600 to-purple-700 text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 px-4 py-1.5 text-center text-xs">
-          <span className="hidden sm:inline">Самовивіз сьогодні з пунктів видачі в Одесі</span>
+          <span className="hidden sm:inline">Самовивіз в Одесі · Нова Пошта по всій Україні</span>
           <span className="font-semibold">Оплата онлайн через LiqPay або при отриманні</span>
           <Link href={CATALOG_PATH} className="hidden whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5 font-semibold hover:bg-white/30 sm:inline">
             До каталогу →

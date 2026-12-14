@@ -6,6 +6,7 @@ import OrderStatusControl from "@/components/admin/OrderStatusControl";
 import { formatUaPhone } from "@/lib/phone";
 import { formatPrice } from "@/lib/format";
 import { paymentBadge } from "@/lib/payment";
+import { deliverySummary } from "@/lib/delivery";
 
 export default async function AdminOrderPage({
   params,
@@ -19,7 +20,6 @@ export default async function AdminOrderPage({
     include: {
       user: true,
       pickupPoint: true,
-      shippingAddress: true,
       items: { include: { product: { include: { brand: true } } } },
     },
   });
@@ -27,6 +27,7 @@ export default async function AdminOrderPage({
   if (!order) notFound();
 
   const itemsCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  const delivery = deliverySummary(order);
 
   return (
     <div className="max-w-5xl">
@@ -81,29 +82,31 @@ export default async function AdminOrderPage({
           )}
           <div className="mt-4 pt-4 border-t border-white/10">
             <p className="text-zinc-500 text-xs mb-1">Акаунт</p>
-            <p className="text-zinc-300 text-sm">{order.user.name}</p>
-            <p className="text-zinc-400 text-sm">{order.user.email}</p>
+            {order.user ? (
+              <>
+                <p className="text-zinc-300 text-sm">{order.user.name}</p>
+                <p className="text-zinc-400 text-sm">{order.user.email}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-zinc-300 text-sm">Гість, без реєстрації</p>
+                <p className="text-zinc-400 text-sm">{order.guestEmail ?? "email не вказано"}</p>
+              </>
+            )}
           </div>
         </section>
 
         <section className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
           <h2 className="text-white font-semibold mb-4">Отримання</h2>
-          {order.pickupPoint ? (
-            <>
-              <p className="text-white">{order.pickupPoint.name}</p>
-              <p className="text-zinc-400 text-sm">{order.pickupPoint.address}</p>
-              <p className="text-zinc-500 text-xs mt-1">{order.pickupPoint.workingHours}</p>
-            </>
-          ) : order.shippingAddress ? (
-            <>
-              <p className="text-white">Доставка кур&apos;єром</p>
-              <p className="text-zinc-400 text-sm">
-                {order.shippingAddress.city}, {order.shippingAddress.addressLine},{" "}
-                {order.shippingAddress.zipCode}
-              </p>
-            </>
-          ) : (
-            <p className="text-zinc-400">Не вказано</p>
+          <p className="text-white">{delivery.title}</p>
+          {delivery.lines.map((line) => (
+            <p key={line} className="text-zinc-400 text-sm">{line}</p>
+          ))}
+          {order.deliveryMethod !== "PICKUP" && (
+            <p className="text-zinc-500 text-xs mt-3 pt-3 border-t border-white/10">
+              {order.pickupPoint ? `Відправити з: ${order.pickupPoint.name}` : "Пункт відправлення не вказано"}
+              {order.deliveryCost > 0 && ` · доставка ${formatPrice(order.deliveryCost)}`}
+            </p>
           )}
         </section>
       </div>
@@ -157,7 +160,7 @@ export default async function AdminOrderPage({
             <tfoot className="border-t border-white/10">
               <tr>
                 <td className="px-6 py-4 text-zinc-400" colSpan={2}>
-                  Разом
+                  Разом{order.deliveryCost > 0 && ` (з доставкою ${formatPrice(order.deliveryCost)})`}
                 </td>
                 <td className="px-6 py-4 text-right text-zinc-300">{itemsCount} шт.</td>
                 <td className="px-6 py-4 text-right text-white font-bold text-lg">

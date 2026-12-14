@@ -4,6 +4,7 @@ import OrderStatusControl from "@/components/admin/OrderStatusControl";
 import { formatUaPhone } from "@/lib/phone";
 import { formatPrice } from "@/lib/format";
 import { paymentBadge } from "@/lib/payment";
+import { DELIVERY_LABELS, isDeliveryMethod } from "@/lib/delivery";
 
 export default async function AdminOrders() {
   const orders = await prisma.order.findMany({
@@ -27,7 +28,7 @@ export default async function AdminOrders() {
                 <th className="px-6 py-4 font-medium">Клієнт</th>
                 <th className="px-6 py-4 font-medium">Дата</th>
                 <th className="px-6 py-4 font-medium">Сума</th>
-                <th className="px-6 py-4 font-medium">Пункт видачі</th>
+                <th className="px-6 py-4 font-medium">Отримання</th>
                 <th className="px-6 py-4 font-medium">Статус</th>
               </tr>
             </thead>
@@ -43,9 +44,14 @@ export default async function AdminOrders() {
                     </Link>
                   </td>
                   <td className="px-6 py-4 text-white">
-                    <div>{order.recipientName || order.user.name}</div>
+                    <div>
+                      {order.recipientName || order.user?.name || "—"}
+                      {!order.userId && <span className="ml-2 text-[11px] text-zinc-500">гість</span>}
+                    </div>
                     <div className="text-xs text-zinc-500">
-                      {order.recipientPhone ? formatUaPhone(order.recipientPhone) : order.user.email}
+                      {order.recipientPhone
+                        ? formatUaPhone(order.recipientPhone)
+                        : order.user?.email ?? order.guestEmail ?? ""}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-zinc-400">
@@ -57,7 +63,16 @@ export default async function AdminOrders() {
                       {paymentBadge(order.paymentMethod, order.paymentStatus).text}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-zinc-400">{order.pickupPoint?.name || "Доставка"}</td>
+                  <td className="px-6 py-4 text-zinc-400">
+                    {order.deliveryMethod === "PICKUP"
+                      ? order.pickupPoint?.name || "Самовивіз"
+                      : isDeliveryMethod(order.deliveryMethod)
+                        ? DELIVERY_LABELS[order.deliveryMethod]
+                        : order.deliveryMethod}
+                    {order.deliveryMethod !== "PICKUP" && order.deliveryCity && (
+                      <div className="text-xs text-zinc-500">{order.deliveryCity}</div>
+                    )}
+                  </td>
                   <td className="px-6 py-4">
                     <OrderStatusControl orderId={order.id} status={order.status} compact />
                   </td>

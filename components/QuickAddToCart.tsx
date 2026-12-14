@@ -1,7 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast, errorMessage } from "@/lib/toast";
 
@@ -13,18 +11,11 @@ export default function QuickAddToCart({
   /** round — круглая «+» в каталоге, cart — синяя кнопка с корзиной на главной */
   variant?: "round" | "cart";
 }) {
-  const { data: session } = useSession();
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    if (!session) {
-      router.push("/login");
-      return;
-    }
 
     setLoading(true);
     try {

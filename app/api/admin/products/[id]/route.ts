@@ -24,7 +24,7 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ message: "Некоректний запит" }, { status: 400 });
   }
 
-  const current = await prisma.product.findUnique({ where: { id }, select: { image: true } });
+  const current = await prisma.product.findUnique({ where: { id }, select: { image: true, images: true } });
   if (!current) return NextResponse.json({ message: "Товар не знайдено" }, { status: 404 });
 
   const keys = Object.keys(body);
@@ -55,6 +55,7 @@ export async function PATCH(req: Request, { params }: Params) {
           description: input.description,
           price: input.price,
           image: input.image,
+          images: input.images,
           isActive: input.isActive,
           brandId: brand.id,
           categoryId: category.id,
@@ -63,8 +64,10 @@ export async function PATCH(req: Request, { params }: Params) {
       });
     });
 
-    // Старое загруженное фото больше никому не нужно
-    if (current.image !== input.image) await deleteProductImage(current.image);
+    // Убранные из галереи загруженные фото больше никому не нужны
+    const removed = new Set([current.image, ...current.images]);
+    for (const url of input.images) removed.delete(url);
+    for (const url of removed) await deleteProductImage(url);
 
     revalidatePath("/", "layout");
     return NextResponse.json({ message: "Зміни збережено" });
@@ -90,7 +93,7 @@ export async function DELETE(_req: Request, { params }: Params) {
   try {
     const product = await prisma.product.findUnique({
       where: { id },
-      select: { image: true, _count: { select: { orderItems: true } } },
+      select: { image: true, images: true, _count: { select: { orderItems: true } } },
     });
     if (!product) return NextResponse.json({ message: "Товар не знайдено" }, { status: 404 });
 
@@ -103,7 +106,7 @@ export async function DELETE(_req: Request, { params }: Params) {
 
     // Позиции корзин, склад, характеристики и отзывы удаляются каскадом
     await prisma.product.delete({ where: { id } });
-    await deleteProductImage(product.image);
+    for (const url of new Set([product.image, ...product.images])) await deleteProductImage(url);
 
     revalidatePath("/", "layout");
     return NextResponse.json({ message: "Товар видалено" });

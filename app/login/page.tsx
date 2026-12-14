@@ -70,6 +70,11 @@ function LoginForm() {
                 className="appearance-none relative block w-full px-4 py-3 border border-white/10 bg-zinc-800 placeholder-zinc-500 text-white rounded-xl focus:outline-none focus:ring-purple-500 focus:border-purple-500 focus:z-10 sm:text-sm transition-colors"
                 placeholder="Пароль"
               />
+              <div className="mt-2 text-right">
+                <Link href="/forgot-password" className="text-sm text-purple-400 hover:text-purple-300">
+                  Забули пароль?
+                </Link>
+              </div>
             </div>
           </div>
 

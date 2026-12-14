@@ -23,7 +23,7 @@ export default async function NewProductPage() {
           category: "",
           price: "",
           description: "",
-          image: null,
+          images: [],
           isActive: true,
           specifications: [],
         }}

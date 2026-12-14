@@ -49,8 +49,19 @@ export function decodeData(data: string): LiqpayResult | null {
 }
 
 /** Поля формы, которую браузер отправляет POST-ом на страницу оплаты LiqPay. */
-export function checkoutForm(order: { id: string; number: number; totalAmount: number }) {
+export function checkoutForm(order: {
+  id: string;
+  number: number;
+  totalAmount: number;
+  userId: string | null;
+  accessToken: string | null;
+}) {
   const base = siteUrl();
+  // Покупатель с аккаунтом возвращается в кабинет, гость — на страницу своего заказа
+  const resultUrl =
+    !order.userId && order.accessToken
+      ? `${base}/order/${order.accessToken}?paid=1`
+      : `${base}/profile?paid=${order.id}`;
   const { data, signature } = encode({
     version: 3,
     public_key: process.env.LIQPAY_PUBLIC_KEY,
@@ -60,7 +71,7 @@ export function checkoutForm(order: { id: string; number: number; totalAmount: n
     description: `Оплата замовлення #${order.number} у TechStore`,
     order_id: order.id,
     language: "uk",
-    result_url: `${base}/profile?paid=${order.id}`,
+    result_url: resultUrl,
     server_url: `${base}/api/payments/liqpay/callback`,
     ...(process.env.LIQPAY_SANDBOX === "1" ? { sandbox: "1" } : {}),
   });

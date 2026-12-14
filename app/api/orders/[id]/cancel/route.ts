@@ -3,6 +3,7 @@ import { sendOrderEmail } from "@/lib/orderEmails";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { canAccessOrder } from "@/lib/orderAccess";
 
 const CANCELLABLE = ["NEW", "PROCESSING"];
 
@@ -14,19 +15,16 @@ export async function POST(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ message: "Увійдіть в акаунт" }, { status: 401 });
-    }
-
+    // Гость передаёт { token } — секрет из ссылки на заказ
+    const body = await req.json().catch(() => null);
     const { id } = await params;
-    const userId = session.user.id;
 
     const order = await prisma.order.findUnique({
       where: { id },
       include: { items: true },
     });
 
-    if (!order || order.userId !== userId) {
+    if (!order || !canAccessOrder(order, session?.user?.id, body?.token)) {
       return NextResponse.json({ message: "Замовлення не знайдено" }, { status: 404 });
     }
 

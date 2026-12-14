@@ -1,27 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { getCurrentCart } from "@/lib/cartSession";
 import { MAX_CART_QUANTITY, maxOrderableQuantity, stockLimitMessage } from "@/lib/cart";
 
-/** Находит позицию корзины и проверяет, что она принадлежит текущему пользователю. */
+/** Находит позицию в корзине текущего посетителя (аккаунта или гостя). Чужие позиции — 404. */
 async function findOwnItem(params: Promise<{ itemId: string }>) {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user || !session.user.id) {
-    return { error: NextResponse.json({ message: "Увійдіть в акаунт" }, { status: 401 }) };
-  }
-
   const { itemId } = await params;
-  const cartItem = await prisma.cartItem.findUnique({
-    where: { id: itemId },
-    include: { cart: true },
-  });
+  const cart = await getCurrentCart();
+  const cartItem = cart
+    ? await prisma.cartItem.findFirst({ where: { id: itemId, cartId: cart.id } })
+    : null;
 
   if (!cartItem) {
-    return { error: NextResponse.json({ message: "Позицію не знайдено" }, { status: 404 }) };
-  }
-  if (cartItem.cart.userId !== session.user.id) {
-    return { error: NextResponse.json({ message: "Доступ заборонено" }, { status: 403 }) };
+    return {
+      error: NextResponse.json(
+        { message: "Позицію не знайдено. Оновіть сторінку кошика" },
+        { status: 404 }
+      ),
+    };
   }
   return { cartItem };
 }

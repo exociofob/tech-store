@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { getCurrentCart, touchCart } from "@/lib/cartSession";
 import { MAX_CART_QUANTITY, maxOrderableQuantity, stockLimitMessage } from "@/lib/cart";
 
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ message: "Увійдіть в акаунт" }, { status: 401 });
-    }
-
-    const userId = session.user.id;
     const body = await req.json().catch(() => null);
     const productId = body?.productId;
     const quantity = body?.quantity ?? 1;
@@ -35,10 +28,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Товар знято з продажу" }, { status: 400 });
     }
 
-    // Find or create cart
-    let cart = await prisma.cart.findUnique({ where: { userId } });
+    // Корзина аккаунта или гостя (создаётся при первом добавлении, гостю ставится cookie)
+    const cart = await getCurrentCart({ create: true });
     if (!cart) {
-      cart = await prisma.cart.create({ data: { userId } });
+      return NextResponse.json({ message: "Не вдалося створити кошик" }, { status: 500 });
     }
 
     const existingItem = await prisma.cartItem.findFirst({
@@ -68,6 +61,7 @@ export async function POST(req: Request) {
         data: { cartId: cart.id, productId, quantity },
       });
     }
+    await touchCart(cart);
 
     return NextResponse.json({ message: "Товар додано до кошика" }, { status: 200 });
   } catch (error) {
@@ -76,16 +70,22 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ message: "Увійдіть в акаунт" }, { status: 401 });
+    // ?count — только число товаров для значка в шапке (на каждой странице), без данных товаров
+    const countOnly = new URL(req.url).searchParams.has("count");
+
+    // Здесь же гостевая корзина переносится в аккаунт сразу после входа
+    const current = await getCurrentCart();
+    if (!current) return NextResponse.json(countOnly ? { count: 0 } : { items: [] }, { status: 200 });
+
+    if (countOnly) {
+      const sum = await prisma.cartItem.aggregate({ where: { cartId: current.id }, _sum: { quantity: true } });
+      return NextResponse.json({ count: sum._sum.quantity ?? 0 }, { status: 200 });
     }
 
-    const userId = session.user.id;
     const cart = await prisma.cart.findUnique({
-      where: { userId },
+      where: { id: current.id },
       include: {
         items: {
           orderBy: { id: "asc" },

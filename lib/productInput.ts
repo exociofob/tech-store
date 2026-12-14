@@ -7,7 +7,10 @@ export type ProductInput = {
   price: number;
   brand: string;
   category: string;
+  /** Главное фото = images[0] */
   image: string | null;
+  /** Все фото по порядку */
+  images: string[];
   isActive: boolean;
   specifications: { name: string; value: string }[];
   /** Начальные остатки по пунктам выдачи (только при создании). */
@@ -51,12 +54,21 @@ export function parseProductInput(body: unknown): { data: ProductInput } | { err
     return { error: { field: "description", message: `Опис — не більше ${L.description} символів` } };
   }
 
-  let image: string | null = null;
-  if (b.image !== null && b.image !== undefined && b.image !== "") {
-    if (typeof b.image !== "string" || !isAllowedImageUrl(b.image)) {
+  // Галерея: { images: [...] }. Старый формат { image } — одно фото.
+  const rawImages: unknown[] = Array.isArray(b.images)
+    ? b.images
+    : b.image !== null && b.image !== undefined && b.image !== ""
+      ? [b.image]
+      : [];
+  const images: string[] = [];
+  for (const url of rawImages) {
+    if (typeof url !== "string" || !isAllowedImageUrl(url)) {
       return { error: { field: "image", message: "Некоректне фото" } };
     }
-    image = b.image;
+    if (!images.includes(url)) images.push(url);
+  }
+  if (images.length > L.maxImages) {
+    return { error: { field: "image", message: `Не більше ${L.maxImages} фото` } };
   }
 
   const rawSpecs = Array.isArray(b.specifications) ? b.specifications : [];
@@ -95,7 +107,8 @@ export function parseProductInput(body: unknown): { data: ProductInput } | { err
       price: Math.round(price * 100) / 100,
       brand,
       category,
-      image,
+      image: images[0] ?? null,
+      images,
       isActive: b.isActive !== false,
       specifications,
       stock,

@@ -47,24 +47,34 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
         token.roleCheckedAt = Date.now();
+        token.loginAt = Date.now();
         return token;
       }
 
-      // Роль в токене может устареть (админа понизили, пользователя удалили).
+      // Покупатель изменил имя в профиле — клиент вызывает update() из useSession, имя берём из БД
+      if (trigger === "update" && token.id) {
+        const fresh = await prisma.user.findUnique({ where: { id: token.id }, select: { name: true } });
+        if (fresh) token.name = fresh.name;
+        return token;
+      }
+
+      // Роль в токене может устареть (админа понизили, пользователя удалили, сменили пароль).
       // Перечитываем её из БД не чаще раза в минуту, чтобы не ходить в базу на каждый запрос.
       // Admin-API и админка дополнительно проверяют роль по БД всегда (lib/admin.ts).
       if (token.id && Date.now() - (token.roleCheckedAt ?? 0) > ROLE_REFRESH_MS) {
         const fresh = await prisma.user.findUnique({
           where: { id: token.id },
-          select: { role: { select: { name: true } } },
+          select: { role: { select: { name: true } }, passwordChangedAt: true },
         });
-        if (!fresh) {
-          // Аккаунт удалён — сессия больше не авторизует
+        const passwordChangedAfterLogin =
+          !!fresh?.passwordChangedAt && fresh.passwordChangedAt.getTime() > (token.loginAt ?? 0);
+        if (!fresh || passwordChangedAfterLogin) {
+          // Аккаунт удалён или пароль сменили после входа — сессия больше не авторизует
           delete token.id;
           delete token.role;
         } else {

@@ -65,7 +65,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           category: product.category.name,
           price: String(product.price),
           description: product.description,
-          image: product.image,
+          images: product.images.length ? product.images : product.image ? [product.image] : [],
           isActive: product.isActive,
           specifications: product.specifications.map((s) => ({ name: s.name, value: s.value })),
         }}

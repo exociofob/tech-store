@@ -12,6 +12,11 @@ import PayOrderButton from "@/components/PayOrderButton";
 import { canPayOnline, paymentBadge } from "@/lib/payment";
 import { applyLiqpayResult, fetchLiqpayStatus } from "@/lib/liqpay";
 import { sendOrderEmail } from "@/lib/orderEmails";
+import { deliverySummary } from "@/lib/delivery";
+import { listAddresses } from "@/lib/addresses";
+import ProfileDetails from "@/components/profile/ProfileDetails";
+import ChangePassword from "@/components/profile/ChangePassword";
+import AddressBook from "@/components/profile/AddressBook";
 
 export const metadata = { title: "Особистий кабінет — TechStore" };
 
@@ -63,6 +68,8 @@ export default async function ProfilePage({
     redirect("/login");
   }
 
+  const addresses = await listAddresses(userId);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="text-3xl font-black text-white mb-8">Особистий кабінет</h1>
@@ -86,13 +93,16 @@ export default async function ProfilePage({
         </div>
       )}
 
-      <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6 mb-8">
-        <h2 className="text-xl font-bold text-white mb-4">Мої дані</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-zinc-400">
-          <p><span className="font-semibold text-white">Ім&apos;я:</span> {user.name}</p>
-          <p><span className="font-semibold text-white">Email:</span> {user.email}</p>
-          <p><span className="font-semibold text-white">Телефон:</span> {user.phone ? formatUaPhone(user.phone) : "Не вказано"}</p>
-          <p><span className="font-semibold text-white">Дата реєстрації:</span> {new Date(user.createdAt).toLocaleDateString("uk-UA")}</p>
+      <div className="space-y-6 mb-12">
+        <ProfileDetails
+          name={user.name}
+          email={user.email}
+          phone={user.phone}
+          createdAt={new Date(user.createdAt).toLocaleDateString("uk-UA")}
+        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <AddressBook initial={addresses} />
+          <ChangePassword />
         </div>
       </div>
 
@@ -159,16 +169,21 @@ export default async function ProfilePage({
                 </div>
                 <div className="mt-6 pt-6 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <h4 className="text-sm font-semibold text-white mb-2">Пункт видачі:</h4>
-                    {order.pickupPoint ? (
-                      <>
-                        <p className="text-sm text-zinc-300">{order.pickupPoint.name}</p>
-                        <p className="text-sm text-zinc-400">{order.pickupPoint.address}</p>
-                        <p className="text-xs text-zinc-500 mt-0.5">{order.pickupPoint.workingHours}</p>
-                      </>
-                    ) : (
-                      <p className="text-sm text-zinc-400">Доставка кур&apos;єром</p>
-                    )}
+                    <h4 className="text-sm font-semibold text-white mb-2">Отримання:</h4>
+                    {(() => {
+                      const d = deliverySummary(order);
+                      return (
+                        <>
+                          <p className="text-sm text-zinc-300">{d.title}</p>
+                          {d.lines.map((line) => (
+                            <p key={line} className="text-sm text-zinc-400">{line}</p>
+                          ))}
+                          {order.deliveryCost > 0 && (
+                            <p className="text-xs text-zinc-500 mt-0.5">Доставка: {formatPrice(order.deliveryCost)}</p>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                   {order.recipientName && (
                     <div>

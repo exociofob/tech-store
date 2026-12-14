@@ -11,8 +11,10 @@ import HitsCarousel from "@/components/home/HitsCarousel";
 import HomeProductCard from "@/components/home/HomeProductCard";
 import type { HomeBadge, HomeProduct } from "@/components/home/types";
 
-// «Товар дня», хиты и наличие считаются при каждом запросе
-export const dynamic = "force-dynamic";
+// Главная собирается один раз и обновляется в фоне не чаще раза в минуту (ISR):
+// посетитель получает готовый HTML, а не ждёт 4 запроса к базе. «Товар дня», хиты и
+// наличие отстают максимум на минуту; правки в админке сбрасывают кэш сразу (revalidatePath).
+export const revalidate = 60;
 
 /** Какие характеристики показывать в короткой строке карточки (по порядку). */
 const SPEC_PRIORITY = ["Екран", "Процесор", "Вбудована пам'ять", "Накопичувач", "Відеокарта", "Шумозаглушення", "Тип", "Автономність"];

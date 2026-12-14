@@ -7,7 +7,7 @@ export function safeCallbackUrl(value: string | null | undefined, fallback = "/"
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
     return fallback;
   }
-  // Не возвращаем обратно на сами страницы входа/регистрации
-  if (/^\/(login|register)(\/|\?|$)/.test(value)) return fallback;
+  // Не возвращаем обратно на сами страницы входа, регистрации и сброса пароля
+  if (/^\/(login|register|forgot-password|reset-password)(\/|\?|$)/.test(value)) return fallback;
   return value;
 }

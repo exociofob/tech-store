@@ -10,4 +10,5 @@ export const PRODUCT_LIMITS = {
   maxPrice: 1_000_000,
   maxStock: 100_000,
   maxImageBytes: 5 * 1024 * 1024,
+  maxImages: 10,
 };

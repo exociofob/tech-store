@@ -9,6 +9,20 @@ import { plural, ITEM_FORMS } from "@/lib/plural";
 import { formatPrice } from "@/lib/format";
 import { redirectToPayment } from "@/lib/redirectToPayment";
 import type { PaymentMethod } from "@/lib/payment";
+import { isValidEmail, normalizeEmail } from "@/lib/registration";
+import {
+  COURIER_ADDRESS_MIN,
+  COURIER_ADDRESS_MAX,
+  COURIER_CITY,
+  COURIER_FEE,
+  COURIER_FREE_FROM,
+  deliveryCost,
+  type DeliveryMethod,
+} from "@/lib/delivery";
+import NovaPoshtaPicker, { type NpSelection } from "@/components/checkout/NovaPoshtaPicker";
+import type { SavedAddress } from "@/lib/addressTypes";
+
+type FieldErrors = { name?: string; phone?: string; email?: string; npWarehouse?: string; courierAddress?: string };
 
 type CartItem = {
   id: string;
@@ -33,6 +47,10 @@ function shortagesAt(pointId: string, items: CartItem[]): Shortage[] {
   });
 }
 
+function npFromSaved(a: SavedAddress): NpSelection {
+  return { cityName: a.city, warehouseRef: a.npWarehouseRef ?? "", warehouseDescription: a.addressLine };
+}
+
 async function fetchCheckoutData() {
   const [cartRes, pointsRes] = await Promise.all([fetch("/api/cart"), fetch("/api/pickup-points")]);
   if (!cartRes.ok || !pointsRes.ok) throw new Error("load failed");
@@ -43,15 +61,26 @@ async function fetchCheckoutData() {
 }
 
 export default function CheckoutForm({
+  isGuest,
   defaultName,
   defaultPhone,
   onlinePayment,
+  savedAddresses = [],
 }: {
+  /** Покупатель без аккаунта: просим email для писем о заказе */
+  isGuest: boolean;
   defaultName: string;
   defaultPhone: string;
   /** Настроены ли ключи LiqPay */
   onlinePayment: boolean;
+  /** Сохранённые адреса покупателя, последние использованные — первыми */
+  savedAddresses?: SavedAddress[];
 }) {
+  const savedNp = savedAddresses.filter((a) => a.kind === "NOVA_POSHTA" && a.npWarehouseRef);
+  const savedCourier = savedAddresses.filter((a) => a.kind === "COURIER");
+  // Если есть сохранённые адреса — сразу предлагаем последний использованный
+  const lastUsed = savedAddresses.find((a) => a.kind === "COURIER" || (a.kind === "NOVA_POSHTA" && a.npWarehouseRef));
+
   const [payment, setPayment] = useState<PaymentMethod>("CASH");
   const router = useRouter();
   const [items, setItems] = useState<CartItem[]>([]);
@@ -59,7 +88,16 @@ export default function CheckoutForm({
   const [selected, setSelected] = useState("");
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState(defaultPhone);
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [email, setEmail] = useState("");
+  const [delivery, setDelivery] = useState<DeliveryMethod>(
+    lastUsed ? (lastUsed.kind as DeliveryMethod) : "PICKUP"
+  );
+  const [savedNpId, setSavedNpId] = useState<string | null>(savedNp[0]?.id ?? null);
+  const [savedCourierId, setSavedCourierId] = useState<string | null>(savedCourier[0]?.id ?? null);
+  const [np, setNp] = useState<NpSelection | null>(() => (savedNp[0] ? npFromSaved(savedNp[0]) : null));
+  const [courierAddress, setCourierAddress] = useState(savedCourier[0]?.addressLine ?? "");
+  const [saveNewAddress, setSaveNewAddress] = useState(true);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -97,6 +135,11 @@ export default function CheckoutForm({
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = "Вкажіть ім'я та прізвище";
     if (!normalizeUaPhone(phone)) next.phone = "Формат: +380 XX XXX XX XX";
+    if (isGuest && email.trim() && !isValidEmail(normalizeEmail(email))) next.email = "Перевірте email";
+    if (delivery === "NOVA_POSHTA" && !np) next.npWarehouse = "Оберіть відділення або поштомат";
+    if (delivery === "COURIER" && courierAddress.trim().length < COURIER_ADDRESS_MIN) {
+      next.courierAddress = "Вкажіть вулицю, будинок і квартиру";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -104,7 +147,7 @@ export default function CheckoutForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    if (!selected) {
+    if (delivery === "PICKUP" && !selected) {
       toast.error("Оберіть пункт видачі");
       return;
     }
@@ -115,10 +158,20 @@ export default function CheckoutForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          pickupPointId: selected,
+          deliveryMethod: delivery,
+          pickupPointId: delivery === "PICKUP" ? selected : undefined,
+          npWarehouseRef: delivery === "NOVA_POSHTA" ? np?.warehouseRef : undefined,
+          courierAddress: delivery === "COURIER" ? courierAddress : undefined,
           recipientName: name,
           recipientPhone: phone,
+          email: isGuest ? email : undefined,
           paymentMethod: payment,
+          // Выбранный сохранённый адрес поднимется наверх списка; новый — сохранится, если не сняли галочку
+          saveAddress:
+            !isGuest &&
+            (saveNewAddress ||
+              (delivery === "NOVA_POSHTA" && !!savedNpId) ||
+              (delivery === "COURIER" && !!savedCourierId)),
         }),
       });
 
@@ -131,15 +184,26 @@ export default function CheckoutForm({
           return;
         }
         toast.success(`Замовлення #${data.number} оформлено`);
-        router.push("/profile");
+        router.push(data.orderUrl || "/profile");
         router.refresh();
         return;
       }
 
       const data = await res.json().catch(() => ({}));
-      if (data.field === "recipientName") setErrors((er) => ({ ...er, name: data.message }));
-      else if (data.field === "recipientPhone") setErrors((er) => ({ ...er, phone: data.message }));
-      else toast.error(data.message || "Не вдалося оформити замовлення");
+      const fieldKey: Record<string, keyof FieldErrors> = {
+        recipientName: "name",
+        recipientPhone: "phone",
+        email: "email",
+        npWarehouse: "npWarehouse",
+        courierAddress: "courierAddress",
+      };
+      if (data.field && fieldKey[data.field]) {
+        setErrors((er) => ({ ...er, [fieldKey[data.field]]: data.message }));
+        if (data.field === "npWarehouse") {
+          setNp(null);
+          setSavedNpId(null);
+        }
+      } else toast.error(data.message || "Не вдалося оформити замовлення");
 
       // Остатки могли измениться, пока пользователь был на странице
       if (res.status === 400 || res.status === 409) load();
@@ -174,10 +238,14 @@ export default function CheckoutForm({
     );
   }
 
-  const totalAmount = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const shipping = deliveryCost(delivery, subtotal);
+  const totalAmount = subtotal + shipping;
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
-  const selectedOk = !!selected && shortages[selected]?.length === 0;
   const noPointHasAll = points.every((p) => shortages[p.id].length > 0);
+  // Самовывоз — из выбранного пункта; доставку отправляем из любого пункта, где есть весь заказ
+  const canSubmit = delivery === "PICKUP" ? !!selected && shortages[selected]?.length === 0 : !noPointHasAll;
+  const freeCourierLeft = COURIER_FREE_FROM - subtotal;
 
   const inputClass = (hasError: boolean) =>
     `w-full bg-zinc-800 border rounded-xl px-4 py-3 text-white placeholder-zinc-500 focus:outline-none transition-colors ${
@@ -191,7 +259,17 @@ export default function CheckoutForm({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-8">
         <section className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h2 className="text-xl font-bold text-white mb-4">Отримувач</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+            <h2 className="text-xl font-bold text-white">Отримувач</h2>
+            {isGuest && (
+              <p className="text-sm text-zinc-400">
+                Вже є акаунт?{" "}
+                <Link href="/login?callbackUrl=/checkout" className="text-purple-400 hover:text-purple-300">
+                  Увійти
+                </Link>
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="recipientName" className="block text-zinc-400 text-sm mb-2">Ім&apos;я та прізвище</label>
@@ -223,20 +301,164 @@ export default function CheckoutForm({
               />
               {errors.phone && <p className="text-red-400 text-sm mt-1">{errors.phone}</p>}
             </div>
+            {isGuest && (
+              <div className="sm:col-span-2">
+                <label htmlFor="guestEmail" className="block text-zinc-400 text-sm mb-2">
+                  Email <span className="text-zinc-600">(необов&apos;язково)</span>
+                </label>
+                <input
+                  id="guestEmail"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onFocus={() => setErrors((er) => ({ ...er, email: undefined }))}
+                  placeholder="Надішлемо підтвердження і посилання на замовлення"
+                  autoComplete="email"
+                  maxLength={254}
+                  aria-invalid={!!errors.email}
+                  className={inputClass(!!errors.email)}
+                />
+                {errors.email && <p className="text-red-400 text-sm mt-1">{errors.email}</p>}
+              </div>
+            )}
           </div>
         </section>
 
         <section className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
-          <h2 className="text-xl font-bold text-white mb-1">Пункт видачі</h2>
-          <p className="text-zinc-500 text-sm mb-4">Замовлення збирається в одному пункті.</p>
+          <h2 className="text-xl font-bold text-white mb-4">Доставка</h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" role="radiogroup" aria-label="Спосіб доставки">
+            {([
+              { value: "PICKUP", title: "Самовивіз", hint: "З пункту видачі в Одесі, безкоштовно" },
+              { value: "NOVA_POSHTA", title: "Нова Пошта", hint: "Відділення або поштомат, за тарифами перевізника" },
+              {
+                value: "COURIER",
+                title: "Кур'єр по Одесі",
+                hint: `${formatPrice(COURIER_FEE)}, від ${formatPrice(COURIER_FREE_FROM)} — безкоштовно`,
+              },
+            ] as const).map((opt) => {
+              const active = delivery === opt.value;
+              return (
+                <label
+                  key={opt.value}
+                  className={`flex gap-3 p-4 rounded-xl border cursor-pointer transition-colors ${
+                    active ? "border-purple-500 bg-purple-500/10" : "border-white/10 hover:border-white/20"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="delivery"
+                    value={opt.value}
+                    checked={active}
+                    onChange={() => setDelivery(opt.value)}
+                    className="mt-1 accent-purple-500"
+                  />
+                  <div>
+                    <p className="text-white font-semibold">{opt.title}</p>
+                    <p className="text-zinc-400 text-sm">{opt.hint}</p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
 
           {noPointHasAll && (
             <p className="text-amber-400 text-sm mb-4">
-              Жоден пункт не має всіх товарів у потрібній кількості.{" "}
+              {delivery === "PICKUP"
+                ? "Жоден пункт не має всіх товарів у потрібній кількості."
+                : "Немає складу, де є всі товари в потрібній кількості."}{" "}
               <Link href="/cart" className="underline hover:text-amber-300">Змініть кошик</Link>, щоб оформити замовлення.
             </p>
           )}
 
+          {delivery === "NOVA_POSHTA" && savedNp.length > 0 && (
+            <SavedAddressList
+              name="savedNp"
+              addresses={savedNp}
+              selectedId={savedNpId}
+              otherLabel="Інше відділення або поштомат"
+              onSelect={(a) => {
+                setSavedNpId(a?.id ?? null);
+                setNp(a ? npFromSaved(a) : null);
+                setErrors((er) => ({ ...er, npWarehouse: undefined }));
+              }}
+            />
+          )}
+          {delivery === "NOVA_POSHTA" && savedNpId && errors.npWarehouse && (
+            <p className="text-red-400 text-sm mt-1">{errors.npWarehouse}</p>
+          )}
+
+          {/* Выбор НП остаётся смонтированным, чтобы не терять город и отделение при переключении способа */}
+          <div className={delivery === "NOVA_POSHTA" && !savedNpId ? "" : "hidden"}>
+            <NovaPoshtaPicker
+              value={np}
+              onChange={(v) => {
+                setNp(v);
+                setErrors((er) => ({ ...er, npWarehouse: undefined }));
+              }}
+              error={errors.npWarehouse}
+            />
+            <p className="text-zinc-500 text-xs mt-3">
+              Вартість доставки Новою Поштою оплачується при отриманні за тарифами перевізника.
+            </p>
+          </div>
+
+          {delivery === "COURIER" && (
+            <div className="space-y-2">
+              <p className="text-zinc-400 text-sm">
+                Місто: <span className="text-white">{COURIER_CITY}</span>. Кур&apos;єр зателефонує перед приїздом.
+              </p>
+              {savedCourier.length > 0 && (
+                <SavedAddressList
+                  name="savedCourier"
+                  addresses={savedCourier}
+                  selectedId={savedCourierId}
+                  otherLabel="Інша адреса"
+                  onSelect={(a) => {
+                    setSavedCourierId(a?.id ?? null);
+                    setCourierAddress(a?.addressLine ?? "");
+                    setErrors((er) => ({ ...er, courierAddress: undefined }));
+                  }}
+                />
+              )}
+              <div className={savedCourierId ? "hidden" : "space-y-2"}>
+              <label htmlFor="courierAddress" className="block text-zinc-400 text-sm">Адреса</label>
+              <input
+                id="courierAddress"
+                value={courierAddress}
+                onChange={(e) => setCourierAddress(e.target.value)}
+                onFocus={() => setErrors((er) => ({ ...er, courierAddress: undefined }))}
+                placeholder="Вулиця, будинок, квартира, під'їзд"
+                autoComplete="street-address"
+                maxLength={COURIER_ADDRESS_MAX}
+                aria-invalid={!!errors.courierAddress}
+                className={inputClass(!!errors.courierAddress)}
+              />
+              </div>
+              {errors.courierAddress && <p className="text-red-400 text-sm">{errors.courierAddress}</p>}
+              {shipping > 0 && freeCourierLeft > 0 && (
+                <p className="text-zinc-500 text-xs">
+                  Додайте товарів ще на {formatPrice(freeCourierLeft)} — і доставка буде безкоштовною.
+                </p>
+              )}
+            </div>
+          )}
+
+          {!isGuest &&
+            ((delivery === "NOVA_POSHTA" && !savedNpId) || (delivery === "COURIER" && !savedCourierId)) && (
+              <label className="flex items-center gap-2 mt-4 text-sm text-zinc-300 cursor-pointer select-none w-fit">
+                <input
+                  type="checkbox"
+                  checked={saveNewAddress}
+                  onChange={(e) => setSaveNewAddress(e.target.checked)}
+                  className="w-4 h-4 accent-purple-500"
+                />
+                Зберегти адресу в профілі
+              </label>
+            )}
+
+          {delivery === "PICKUP" && (<>
+          <p className="text-zinc-500 text-sm mb-4">Замовлення збирається в одному пункті.</p>
           <div className="space-y-3" role="radiogroup" aria-label="Пункт видачі">
             {points.map((p) => {
               const missing = shortages[p.id];
@@ -288,13 +510,24 @@ export default function CheckoutForm({
               );
             })}
           </div>
+          </>)}
         </section>
 
         <section className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
           <h2 className="text-xl font-bold text-white mb-4">Оплата</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Спосіб оплати">
             {([
-              { value: "CASH", title: "При отриманні", hint: "Готівкою або карткою в пункті видачі", disabled: false },
+              {
+                value: "CASH",
+                title: "При отриманні",
+                hint:
+                  delivery === "PICKUP"
+                    ? "Готівкою або карткою в пункті видачі"
+                    : delivery === "NOVA_POSHTA"
+                      ? "Накладений платіж у відділенні Нової Пошти"
+                      : "Готівкою або карткою кур'єру",
+                disabled: false,
+              },
               {
                 value: "LIQPAY",
                 title: "Онлайн карткою",
@@ -343,6 +576,12 @@ export default function CheckoutForm({
               </div>
             ))}
           </div>
+          <div className="border-t border-white/10 pt-4 mb-4 flex justify-between gap-4 text-sm">
+            <span className="text-zinc-400">Доставка</span>
+            <span className="text-white tabular-nums">
+              {delivery === "NOVA_POSHTA" ? "за тарифами Нової Пошти" : shipping > 0 ? formatPrice(shipping) : "безкоштовно"}
+            </span>
+          </div>
           <div className="border-t border-white/10 pt-4 flex justify-between items-end">
             <span className="text-white font-medium">
               До сплати <span className="text-zinc-500 font-normal">· {totalUnits} {plural(totalUnits, ITEM_FORMS)}</span>
@@ -355,7 +594,7 @@ export default function CheckoutForm({
 
         <button
           type="submit"
-          disabled={submitting || !selectedOk}
+          disabled={submitting || !canSubmit}
           className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
         >
           {submitting
@@ -363,6 +602,56 @@ export default function CheckoutForm({
             : payment === "LIQPAY" ? "Оформити та оплатити" : "Підтвердити замовлення"}
         </button>
       </form>
+    </div>
+  );
+}
+
+/** Сохранённые адреса одного способа доставки + вариант «другой адрес». */
+function SavedAddressList({
+  name,
+  addresses,
+  selectedId,
+  otherLabel,
+  onSelect,
+}: {
+  name: string;
+  addresses: SavedAddress[];
+  selectedId: string | null;
+  otherLabel: string;
+  onSelect: (address: SavedAddress | null) => void;
+}) {
+  const option = (active: boolean) =>
+    `flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+      active ? "border-purple-500 bg-purple-500/10" : "border-white/10 hover:border-white/20"
+    }`;
+  return (
+    <div className="space-y-2 mb-4" role="radiogroup" aria-label="Збережені адреси">
+      <p className="text-zinc-400 text-sm">Збережені адреси</p>
+      {addresses.map((a) => (
+        <label key={a.id} className={option(selectedId === a.id)}>
+          <input
+            type="radio"
+            name={name}
+            checked={selectedId === a.id}
+            onChange={() => onSelect(a)}
+            className="mt-1 accent-purple-500"
+          />
+          <span className="min-w-0">
+            <span className="block text-white text-sm">{a.addressLine}</span>
+            <span className="block text-zinc-500 text-xs">{a.city}</span>
+          </span>
+        </label>
+      ))}
+      <label className={option(selectedId === null)}>
+        <input
+          type="radio"
+          name={name}
+          checked={selectedId === null}
+          onChange={() => onSelect(null)}
+          className="mt-1 accent-purple-500"
+        />
+        <span className="text-white text-sm">{otherLabel}</span>
+      </label>
     </div>
   );
 }

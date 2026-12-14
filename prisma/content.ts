@@ -26,10 +26,14 @@ export type ProductContent = {
   brand: (typeof BRANDS)[number];
   category: CategoryKey;
   price: number;
-  image: string;
+  /** Фото по порядку: первое — главное (карточка, корзина). */
+  images: string[];
   description: string;
   specs: Spec[];
 };
+
+/** 3 фото товара с разных сторон: public/images/products/<slug>-1..3.webp */
+const gallery = (slug: string) => [1, 2, 3].map((n) => `/images/products/${slug}-${n}.webp`);
 
 export const PRODUCTS: ProductContent[] = [
   {
@@ -37,7 +41,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Apple",
     category: "phones",
     price: 47999,
-    image: "/images/iphone15.jpg",
+    images: gallery("iphone-15-pro"),
     description:
       "Перший iPhone з титановим корпусом: він помітно легший за 14 Pro, а рамка менше дряпається. Чип A17 Pro тягне консольні ігри з апаратним трасуванням променів.\n\nЗамість перемикача беззвучного режиму — кнопка дії, на яку можна призначити ліхтарик, камеру чи будь-яку команду. Роз'єм USB-C з USB 3 переносить відео з iPhone на диск до 20 разів швидше, ніж Lightning.",
     specs: [
@@ -57,7 +61,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Samsung",
     category: "phones",
     price: 52999,
-    image: "/images/galaxy24ultra.webp",
+    images: gallery("galaxy-s24-ultra"),
     description:
       "Флагман Samsung з титановою рамкою, вбудованим стилусом S Pen і чотирма камерами, серед яких 200 Мп основна та телевік з 5× оптичним зумом.\n\nФункції Galaxy AI перекладають дзвінки в реальному часі, підсумовують нотатки і шукають будь-що на екрані обведенням. Антивідблискове покриття екрана помітне на вулиці в сонячний день.",
     specs: [
@@ -78,7 +82,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Google",
     category: "phones",
     price: 34999,
-    image: "/images/pixel8pro.jpg",
+    images: gallery("pixel-8-pro"),
     description:
       "Pixel для тих, хто знімає на телефон більше, ніж на фотоапарат. Обробка на чипі Tensor G3 витягує деталі в темряві, а «Найкращий кадр» збирає групове фото, де всі дивляться в камеру.\n\nGoogle обіцяє 7 років оновлень Android і безпеки. На задній панелі є термометр для вимірювання температури предметів.",
     specs: [
@@ -99,7 +103,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Xiaomi",
     category: "phones",
     price: 36999,
-    image: "/images/xiomo14pro.jpg",
+    images: gallery("xiaomi-14-pro"),
     description:
       "Три 50-мегапіксельні камери з оптикою Leica. Основна має змінну діафрагму f/1.42–f/4.0: широка для нічних знімків, вузька для різкого пейзажу.\n\nДротова зарядка 120 Вт заповнює акумулятор приблизно за 20 хвилин, бездротова — 50 Вт. Екран з роздільністю 3200×1440 видає до 3000 ніт у піку.",
     specs: [
@@ -118,7 +122,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "OnePlus",
     category: "phones",
     price: 32999,
-    image: "/images/oneplus12.webp",
+    images: gallery("oneplus-12"),
     description:
       "Найбільший акумулятор серед флагманів OnePlus і 16 ГБ оперативної пам'яті: десятки застосунків лишаються відкритими і не перезавантажуються.\n\nКамери налаштовані разом з Hasselblad, телевік 64 Мп добре знімає портрети. Зарядка SUPERVOOC 80 Вт, є і бездротова на 50 Вт.",
     specs: [
@@ -138,7 +142,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Sony",
     category: "phones",
     price: 49999,
-    image: "/images/Sony_Xperia_1V.jpg",
+    images: gallery("xperia-1-v"),
     description:
       "Телефон від виробника камер Alpha. Сенсор Exmor T з двошаровими пікселями дає менше шуму у сутінках, а телевік має справжній оптичний зум 85–125 мм.\n\n4K OLED-екран у пропорції 21:9 зручний для кіно і монтажу. Є рідкісні для флагманів речі: 3,5 мм роз'єм для навушників, слот microSD і фізична кнопка затвора.",
     specs: [
@@ -158,7 +162,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Asus",
     category: "phones",
     price: 54999,
-    image: "/images/rog8pro.jpg",
+    images: gallery("rog-phone-8-pro"),
     description:
       "Ігровий смартфон, який уперше виглядає як звичайний флагман: тонший корпус і захист IP68. Екран 165 Гц і ультразвукові кнопки AirTrigger на рамці працюють як курки геймпада.\n\nНа задній панелі — LED-матриця AniMe Vision для сповіщень і анімацій. 24 ГБ оперативної і 1 ТБ вбудованої пам'яті вистачить на всю бібліотеку ігор.",
     specs: [
@@ -178,7 +182,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Apple",
     category: "phones",
     price: 24999,
-    image: "/images/iphone13.jpg",
+    images: gallery("iphone-13"),
     description:
       "Найдоступніший спосіб перейти на iPhone. Чип A15 Bionic досі впевнено справляється з усіма застосунками, а оновлення iOS для нього виходитимуть ще кілька років.\n\nДвокамерна система з кінематографічним режимом і нічними знімками, корпус з керамічним щитом спереду та захистом IP68.",
     specs: [
@@ -198,7 +202,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Apple",
     category: "laptops",
     price: 89999,
-    image: "/images/macbook14pro.webp",
+    images: gallery("macbook-pro-14"),
     description:
       "Робочий ноутбук для монтажу, 3D і розробки. Чип M3 Pro з 11-ядерним процесором і 14-ядерною графікою, при цьому до 18 годин автономності і майже беззвучна робота.\n\nЕкран Liquid Retina XDR видає до 1600 ніт у HDR. Портів вистачає без перехідників: три Thunderbolt 4, HDMI, кардрідер SDXC і MagSafe 3.",
     specs: [
@@ -217,7 +221,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Sony",
     category: "audio",
     price: 13999,
-    image: "/images/Sony_wh.jpg",
+    images: gallery("sony-wh-1000xm5"),
     description:
       "Повнорозмірні навушники з одним з найкращих шумозаглушень на ринку: вісім мікрофонів і два процесори прибирають гул літака і метро.\n\nДо 30 годин роботи з увімкненим ANC, 3 хвилини зарядки дають 3 години музики. Підтримують LDAC і одночасне підключення до двох пристроїв.",
     specs: [
@@ -235,7 +239,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Apple",
     category: "audio",
     price: 9999,
-    image: "/images/airpods-pro-2-1.png",
+    images: gallery("airpods-pro-2"),
     description:
       "Чип H2 глушить удвічі більше шуму, ніж перші AirPods Pro. Адаптивний режим сам змішує шумозаглушення і прозорість залежно від того, що відбувається довкола.\n\nКейс з USB-C, динаміком для пошуку через «Локатор» і бездротовою зарядкою MagSafe. Персоналізоване просторове аудіо з відстеженням руху голови.",
     specs: [
@@ -252,7 +256,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Samsung",
     category: "audio",
     price: 6999,
-    image: "/images/SamsungGalaxyBuds2Pro-Black.webp",
+    images: gallery("galaxy-buds2-pro"),
     description:
       "Компактні навушники для власників Galaxy: зі смартфонами Samsung грають 24-бітний Hi-Fi звук і підтримують 360 Audio з відстеженням голови.\n\nІнтелектуальне ANC саме вмикає режим прозорості, коли ви починаєте говорити. Захист IPX7 витримує піт на тренуванні і дощ.",
     specs: [
@@ -270,7 +274,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Google",
     category: "audio",
     price: 7499,
-    image: "/images/Google-Pixel-Buds-Pro-chrc-01-1600x1600.webp",
+    images: gallery("pixel-buds-pro"),
     description:
       "Найдовша автономність у цьому списку: до 11 годин музики без ANC і до 31 години з кейсом. Шумозаглушення Silent Seal підлаштовується під форму вуха.\n\nПеремикаються між телефоном і ноутбуком автоматично, а з Pixel вміють перекладати мову співрозмовника в реальному часі.",
     specs: [
@@ -287,7 +291,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Apple",
     category: "laptops",
     price: 46999,
-    image: "/images/mba_13_m3_2024_hero.webp",
+    images: gallery("macbook-air-m3"),
     description:
       "Тонкий і тихий ноутбук без вентилятора, якого вистачає на навчання, офіс і фоторедагування. Чип M3 працює до 18 годин від батареї.\n\nУперше в MacBook Air можна підключити два зовнішні монітори при закритій кришці. Вага 1,24 кг.",
     specs: [
@@ -306,7 +310,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Samsung",
     category: "laptops",
     price: 59999,
-    image: "/images/551093584.webp",
+    images: gallery("galaxy-book4-pro"),
     description:
       "Легкий 14-дюймовий ноутбук з сенсорним AMOLED-екраном 120 Гц і процесором Intel Core Ultra з вбудованим нейроблоком для AI-функцій.\n\nЗ телефоном Galaxy працює як одна система: спільний буфер обміну, дзвінки і повідомлення на ноутбуці, телефон як вебкамера.",
     specs: [
@@ -325,7 +329,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Asus",
     category: "laptops",
     price: 74999,
-    image: "/images/ROG_Zephyrus_G14.webp",
+    images: gallery("rog-zephyrus-g14"),
     description:
       "Ігровий ноутбук, який можна носити щодня: алюмінієвий корпус, 1,5 кг і RTX 4060 всередині. Тягне сучасні ігри на високих налаштуваннях у рідній роздільності.\n\nOLED-екран 3K з частотою 120 Гц і заводським калібруванням підходить і для роботи з кольором.",
     specs: [
@@ -344,7 +348,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "Xiaomi",
     category: "phones",
     price: 29999,
-    image: "/images/xiaomi-xiaomi-14-12gb-256gb.webp",
+    images: gallery("xiaomi-14"),
     description:
       "Флагман, який зручно тримати однією рукою: екран 6,36\", при цьому всередині той самий Snapdragon 8 Gen 3, що й у великих моделях.\n\nТри камери Leica по 50 Мп, зокрема телевік 2,6× для портретів. Зарядка 90 Вт дротова і 50 Вт бездротова.",
     specs: [
@@ -364,7 +368,7 @@ export const PRODUCTS: ProductContent[] = [
     brand: "OnePlus",
     category: "phones",
     price: 19999,
-    image: "/images/OnePlus_12R.webp",
+    images: gallery("oneplus-12r"),
     description:
       "Минулорічний флагманський Snapdragon 8 Gen 2 за ціною середнього класу. Яскравий екран 120 Гц і акумулятор 5500 мА·год, якого вистачає на два дні помірного використання.\n\nЗарядка 100 Вт заповнює батарею приблизно за пів години.",
     specs: [

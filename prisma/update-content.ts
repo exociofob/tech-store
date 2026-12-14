@@ -1,5 +1,5 @@
 /**
- * Обновляет описания, характеристики и цены товаров из prisma/content.ts в уже заполненной базе.
+ * Обновляет описания, характеристики, цены и фото товаров из prisma/content.ts в уже заполненной базе.
  * В отличие от seed ничего не удаляет: заказы, корзины, остатки и пользователи остаются.
  * Товары ищутся по названию; товары, добавленные через админку, не трогаются.
  *
@@ -38,6 +38,8 @@ async function main() {
           data: {
             description: p.description,
             price: p.price,
+            image: p.images[0] ?? null,
+            images: p.images,
             category: { connect: { name: CATEGORIES[p.category] } },
           },
         }),

@@ -19,5 +19,7 @@ declare module "next-auth/jwt" {
     role?: string;
     /** Когда роль последний раз сверялась с БД (ms) */
     roleCheckedAt?: number;
+    /** Когда пользователь вошёл (ms): сессии, начатые до смены пароля, завершаются */
+    loginAt?: number;
   }
 }

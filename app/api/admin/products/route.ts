@@ -27,6 +27,7 @@ export async function POST(req: Request) {
           description: input.description,
           price: input.price,
           image: input.image,
+          images: input.images,
           isActive: input.isActive,
           brandId: brand.id,
           categoryId: category.id,

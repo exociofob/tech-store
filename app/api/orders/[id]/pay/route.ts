@@ -4,16 +4,19 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canPayOnline } from "@/lib/payment";
 import { checkoutForm, liqpayEnabled } from "@/lib/liqpay";
+import { canAccessOrder } from "@/lib/orderAccess";
 
-/** Повторный переход к оплате: например, покупатель закрыл страницу LiqPay или платёж не прошёл. */
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * Повторный переход к оплате: например, покупатель закрыл страницу LiqPay или платёж не прошёл.
+ * Гость передаёт { token } — секрет из ссылки на заказ.
+ */
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) return NextResponse.json({ message: "Увійдіть в акаунт" }, { status: 401 });
+  const body = await req.json().catch(() => null);
 
   const { id } = await params;
   const order = await prisma.order.findUnique({ where: { id } });
-  if (!order || order.userId !== userId) {
+  if (!order || !canAccessOrder(order, session?.user?.id, body?.token)) {
     return NextResponse.json({ message: "Замовлення не знайдено" }, { status: 404 });
   }
   if (!canPayOnline(order)) {
